@@ -22,3 +22,11 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Security & Secrets
+*.token
+snapcraft.token
+*.key
+*.gpg
+*.asc
+

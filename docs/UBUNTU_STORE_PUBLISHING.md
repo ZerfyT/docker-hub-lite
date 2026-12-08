@@ -91,13 +91,6 @@ sudo apt install ./docker-lite_0.2.2_amd64.deb
 ```
 Or double-click the `.deb` file in Ubuntu Files to open it directly in the **Ubuntu App Center**.
 
-### 4. PPA / APT Repository Distribution (Optional)
-If you wish to provide an APT repository or Launchpad PPA:
-1. Create a PPA on [Launchpad](https://launchpad.net/).
-2. Upload source packages using `dput ppa:your-username/docker-lite ...`.
-3. Users can then install and update Docker Lite via standard APT:
-   ```bash
-   sudo add-apt-repository ppa:your-username/docker-lite
-   sudo apt update
-   sudo apt install docker-lite
-   ```
+### 4. Setting Up an APT Repository / PPA
+To allow users to install and receive automatic updates via `sudo apt update && sudo apt install docker-lite`, see the complete guide:
+👉 **[Setting Up an APT Repository & PPA Guide](APT_REPOSITORY_SETUP.md)** (covers GitHub Pages automated APT repo, Cloudsmith, and Launchpad PPA setup).
