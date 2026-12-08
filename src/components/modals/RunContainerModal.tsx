@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import {
   Dialog,
@@ -18,7 +18,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { PlayIcon, PlusIcon, TrashIcon, SpinnerGapIcon } from "@phosphor-icons/react";
+import { PlayIcon, PlusIcon, TrashIcon, SpinnerGapIcon, CaretDownIcon, CubeIcon } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { useStore } from "@/store/useStore";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -60,11 +60,73 @@ export function RunContainerModal({
   const [envVars, setEnvVars] = useState<EnvRow[]>([]);
   const [volumes, setVolumes] = useState<VolumeRow[]>([]);
   const [loading, setLoading] = useState(false);
+  const [showImageDropdown, setShowImageDropdown] = useState(false);
+  const [highlightedIndex, setHighlightedIndex] = useState(-1);
 
-  // Sync defaultImage when changed
-  useState(() => {
-    if (defaultImage) setImage(defaultImage);
-  });
+  const imagePickerRef = useRef<HTMLDivElement>(null);
+
+  const localImageTags = useMemo(() => {
+    const tags: string[] = [];
+    for (const img of images) {
+      for (const tag of img.RepoTags || []) {
+        if (tag && !tag.includes("<none>") && !tags.includes(tag)) {
+          tags.push(tag);
+        }
+      }
+    }
+    return tags;
+  }, [images]);
+
+  const filteredImageTags = useMemo(() => {
+    const q = image.trim().toLowerCase();
+    if (!q) return localImageTags;
+    return localImageTags.filter((tag) => tag.toLowerCase().includes(q));
+  }, [localImageTags, image]);
+
+  // Sync defaultImage and keep dropdown closed whenever modal opens/closes
+  useEffect(() => {
+    if (open) {
+      setImage(defaultImage || "");
+      setShowImageDropdown(false);
+      setHighlightedIndex(-1);
+    } else {
+      setShowImageDropdown(false);
+      setHighlightedIndex(-1);
+    }
+  }, [open, defaultImage]);
+
+  // Close image dropdown on outside click
+  useEffect(() => {
+    if (!showImageDropdown) return;
+    const handleClickOutside = (e: MouseEvent) => {
+      if (imagePickerRef.current && !imagePickerRef.current.contains(e.target as Node)) {
+        setShowImageDropdown(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [showImageDropdown]);
+
+  const handleImageKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (!showImageDropdown || filteredImageTags.length === 0) return;
+
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setHighlightedIndex((prev) => (prev < filteredImageTags.length - 1 ? prev + 1 : 0));
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setHighlightedIndex((prev) => (prev > 0 ? prev - 1 : filteredImageTags.length - 1));
+    } else if (e.key === "Enter" && highlightedIndex >= 0) {
+      e.preventDefault();
+      setImage(filteredImageTags[highlightedIndex]);
+      setShowImageDropdown(false);
+      setHighlightedIndex(-1);
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      setShowImageDropdown(false);
+    }
+  };
 
   const addPort = () => {
     setPorts((prev) => [...prev, { hostPort: "", containerPort: "", protocol: "tcp" }]);
@@ -180,23 +242,71 @@ export function RunContainerModal({
             <div className="space-y-5 pb-6">
               {/* Image & Name */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-2">
+                <div className="space-y-2 relative" ref={imagePickerRef}>
                   <Label htmlFor="image">Image Name</Label>
-                  <Input
-                    id="image"
-                    placeholder="e.g. redis:alpine, nginx"
-                    value={image}
-                    onChange={(e) => setImage(e.target.value)}
-                    list="available-images"
-                    required
-                  />
-                  <datalist id="available-images">
-                    {images.flatMap((img) =>
-                      (img.RepoTags || []).filter((tag) => !tag.includes("<none>")).map((t) => (
-                        <option key={t} value={t} />
-                      ))
+                  <div className="relative flex items-center">
+                    <Input
+                      id="image"
+                      placeholder="e.g. redis:alpine, nginx"
+                      value={image}
+                      onChange={(e) => {
+                        setImage(e.target.value);
+                        setHighlightedIndex(-1);
+                        if (localImageTags.length > 0) setShowImageDropdown(true);
+                      }}
+                      onClick={() => {
+                        if (localImageTags.length > 0) setShowImageDropdown(true);
+                      }}
+                      onKeyDown={handleImageKeyDown}
+                      autoComplete="off"
+                      className={localImageTags.length > 0 ? "pr-8" : ""}
+                      required
+                    />
+                    {localImageTags.length > 0 && (
+                      <button
+                        type="button"
+                        tabIndex={-1}
+                        onClick={() => setShowImageDropdown((prev) => !prev)}
+                        className="absolute right-2 text-muted-foreground hover:text-foreground p-0.5 rounded transition-colors"
+                        title="Choose local image"
+                        aria-label="Toggle local images list"
+                      >
+                        <CaretDownIcon
+                          className={`h-3.5 w-3.5 transition-transform duration-150 ${
+                            showImageDropdown ? "rotate-180" : ""
+                          }`}
+                        />
+                      </button>
                     )}
-                  </datalist>
+                  </div>
+
+                  {showImageDropdown && filteredImageTags.length > 0 && (
+                    <div className="absolute z-50 left-0 right-0 top-full mt-1 bg-popover border border-border rounded-lg shadow-xl overflow-hidden max-h-52 overflow-y-auto">
+                      <div className="px-2.5 py-1 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider bg-muted/50 border-b border-border/50">
+                        Local Images ({filteredImageTags.length})
+                      </div>
+                      {filteredImageTags.map((tag, idx) => (
+                        <button
+                          key={tag}
+                          type="button"
+                          onClick={() => {
+                            setImage(tag);
+                            setShowImageDropdown(false);
+                            setHighlightedIndex(-1);
+                          }}
+                          onMouseEnter={() => setHighlightedIndex(idx)}
+                          className={`w-full text-left px-2.5 py-1.5 text-xs font-mono flex items-center gap-2 transition-colors border-b border-border/30 last:border-0 ${
+                            highlightedIndex === idx
+                              ? "bg-primary/15 text-foreground"
+                              : "hover:bg-muted/60 text-foreground"
+                          }`}
+                        >
+                          <CubeIcon className="h-3.5 w-3.5 text-primary shrink-0" />
+                          <span className="truncate">{tag}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
                 <div className="space-y-2">
