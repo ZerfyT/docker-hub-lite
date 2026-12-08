@@ -111,9 +111,9 @@ export function ContainerDetails() {
   ];
 
   return (
-    <div className="flex flex-col h-[calc(100vh-80px)] space-y-4">
+    <div className="flex flex-col h-[calc(100vh-9.5rem)] min-h-[460px] space-y-4">
       {/* Elevated Header Card */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl border border-border/80 bg-card/60 backdrop-blur-sm shadow-xs">
+      <div className="shrink-0 flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl border border-border/80 bg-card/60 backdrop-blur-sm shadow-xs">
         <div className="flex items-center gap-3">
           <Button
             variant="ghost"
@@ -273,7 +273,7 @@ export function ContainerDetails() {
       </div>
 
       {/* Tabs Navigation */}
-      <div className="flex items-center gap-1.5 p-1 bg-muted/40 backdrop-blur-xs rounded-xl border border-border/70 overflow-x-auto max-w-full">
+      <div className="shrink-0 flex items-center gap-1.5 p-1 bg-muted/40 backdrop-blur-xs rounded-xl border border-border/70 overflow-x-auto max-w-full">
         {tabs.map((tab) => {
           const isActive = defaultTab === tab.id;
           return (
@@ -298,14 +298,14 @@ export function ContainerDetails() {
       </div>
 
       {/* Tab Panels */}
-      <div className="flex-1 overflow-hidden">
-        {defaultTab === "logs" && <LogsTab containerId={id!} />}
+      <div className="flex-1 min-h-0 overflow-hidden rounded-xl border border-border/80">
+        {defaultTab === "logs" && <LogsTab containerId={id!} containerName={name} />}
         {defaultTab === "env" && <EnvTab envList={inspectData?.Config?.Env || []} />}
         {defaultTab === "stats" && <StatsTab containerId={id!} isRunning={isRunning} />}
         {defaultTab === "files" && <FilesTab containerId={id!} isRunning={isRunning} />}
         {defaultTab === "exec" && <ExecTab containerId={id!} isRunning={isRunning} />}
         {defaultTab === "binds" && <BindMountsTab mounts={inspectData?.Mounts || []} />}
-        {defaultTab === "inspect" && <InspectTab inspectData={inspectData} />}
+        {defaultTab === "inspect" && <InspectTab inspectData={inspectData} containerName={name} />}
       </div>
 
       {/* Delete Confirmation Dialog */}

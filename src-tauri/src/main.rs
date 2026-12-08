@@ -12,6 +12,9 @@ struct AppState {
     docker: Docker,
     sys_info: std::sync::Mutex<sysinfo::System>,
     event_stream_started: std::sync::Arc<std::sync::Mutex<bool>>,
+    log_streams: std::sync::Arc<
+        std::sync::Mutex<std::collections::HashMap<String, (u64, tokio::sync::oneshot::Sender<()>)>>,
+    >,
 }
 
 use serde::{Deserialize, Serialize};
@@ -317,12 +320,18 @@ async fn remove_network(state: State<'_, AppState>, id: String) -> Result<String
 
 // Command to fetch container logs
 #[tauri::command]
-async fn get_container_logs(state: State<'_, AppState>, id: String) -> Result<String, String> {
+async fn get_container_logs(
+    state: State<'_, AppState>,
+    id: String,
+    tail: Option<String>,
+    timestamps: Option<bool>,
+) -> Result<String, String> {
     use futures_util::StreamExt;
     let options = Some(bollard::container::LogsOptions::<String> {
         stdout: true,
         stderr: true,
-        tail: "100".to_string(),
+        tail: tail.unwrap_or_else(|| "150".to_string()),
+        timestamps: timestamps.unwrap_or(false),
         ..Default::default()
     });
 
@@ -1085,36 +1094,93 @@ async fn stream_container_logs(
     app: tauri::AppHandle,
     state: State<'_, AppState>,
     id: String,
+    tail: Option<String>,
+    timestamps: Option<bool>,
+    session_id: Option<u64>,
 ) -> Result<(), String> {
     use futures_util::StreamExt;
     use tauri::Emitter;
+
+    let sid = session_id.unwrap_or(0);
+    let (tx, mut rx) = tokio::sync::oneshot::channel::<()>();
+
+    {
+        let mut streams = state.log_streams.lock().map_err(|e| e.to_string())?;
+        if let Some((_, prev_tx)) = streams.remove(&id) {
+            let _ = prev_tx.send(());
+        }
+        streams.insert(id.clone(), (sid, tx));
+    }
 
     let options = Some(bollard::container::LogsOptions::<String> {
         stdout: true,
         stderr: true,
         follow: true,
-        tail: "150".to_string(),
-        timestamps: true,
+        tail: tail.unwrap_or_else(|| "150".to_string()),
+        timestamps: timestamps.unwrap_or(true),
         ..Default::default()
     });
 
     let docker = state.docker.clone();
     let container_id = id.clone();
     let event_name = format!("container-log-stream-{}", container_id);
+    let streams_ref = std::sync::Arc::clone(&state.log_streams);
 
     tauri::async_runtime::spawn(async move {
         let mut stream = docker.logs(&container_id, options);
-        while let Some(res) = stream.next().await {
-            match res {
-                Ok(log) => {
-                    let _ = app.emit(&event_name, log.to_string());
+        loop {
+            tokio::select! {
+                _ = &mut rx => break,
+                next_item = stream.next() => {
+                    match next_item {
+                        Some(Ok(log)) => {
+                            let _ = app.emit(&event_name, log.to_string());
+                        }
+                        _ => break,
+                    }
                 }
-                Err(_) => break,
+            }
+        }
+
+        if let Ok(mut streams) = streams_ref.lock() {
+            if let Some((active_sid, _)) = streams.get(&container_id) {
+                if *active_sid == sid {
+                    streams.remove(&container_id);
+                }
             }
         }
     });
 
     Ok(())
+}
+
+#[tauri::command]
+async fn stop_container_log_stream(
+    state: State<'_, AppState>,
+    id: String,
+    session_id: Option<u64>,
+) -> Result<(), String> {
+    let mut streams = state.log_streams.lock().map_err(|e| e.to_string())?;
+    let should_remove = match (streams.get(&id), session_id) {
+        (Some((active_sid, _)), Some(req_sid)) => *active_sid == req_sid,
+        (Some(_), None) => true,
+        (None, _) => false,
+    };
+
+    if should_remove {
+        if let Some((_, tx)) = streams.remove(&id) {
+            let _ = tx.send(());
+        }
+    }
+
+    Ok(())
+}
+
+#[tauri::command]
+async fn export_text_file(path: String, content: String) -> Result<(), String> {
+    tokio::fs::write(&path, content.as_bytes())
+        .await
+        .map_err(|e| format!("Failed to write file: {}", e))
 }
 
 fn main() {
@@ -1143,6 +1209,9 @@ fn main() {
             docker,
             sys_info: std::sync::Mutex::new(sys),
             event_stream_started: std::sync::Arc::new(std::sync::Mutex::new(false)),
+            log_streams: std::sync::Arc::new(std::sync::Mutex::new(
+                std::collections::HashMap::new(),
+            )),
         })
         .invoke_handler(tauri::generate_handler![
             get_containers,
@@ -1181,6 +1250,8 @@ fn main() {
             create_and_start_container,
             open_container_terminal,
             stream_container_logs,
+            stop_container_log_stream,
+            export_text_file,
             search_docker_images,
             get_image_tags,
             execute_custom_prune,

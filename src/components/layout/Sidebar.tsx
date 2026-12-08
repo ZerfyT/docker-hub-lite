@@ -39,8 +39,8 @@ const workloadNav: NavItem[] = [
   { name: "Images", path: "/images", icon: StackIcon, countKey: "totalImages" },
   { name: "Volumes", path: "/volumes", icon: HardDrivesIcon },
   { name: "Networks", path: "/networks", icon: NetworkIcon },
-  { name: "Dev Starters", path: "/starters", icon: RocketLaunchIcon, badge: "Quick" },
   { name: "Stacks", path: "/stacks", icon: StackIcon },
+  { name: "Dev Starters", path: "/starters", icon: RocketLaunchIcon, badge: "Quick" },
 ];
 
 const observabilityNav: NavItem[] = [
