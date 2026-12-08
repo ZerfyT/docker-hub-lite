@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { PlusIcon } from "@phosphor-icons/react";
 import { useStore } from "@/store/useStore";
@@ -29,8 +29,12 @@ export function Networks() {
   const builtinCount = networks.filter(net => ["bridge", "host", "none"].includes(net.Name)).length;
   const customCount = networks.length - builtinCount;
 
-  const filteredNetworks = networks.filter((net) =>
-    net.Name.toLowerCase().includes(searchQuery.toLowerCase())
+  const filteredNetworks = useMemo(
+    () =>
+      networks.filter((net) =>
+        net.Name.toLowerCase().includes(searchQuery.toLowerCase())
+      ),
+    [networks, searchQuery]
   );
 
   const executeBulkDelete = async () => {
@@ -75,7 +79,7 @@ export function Networks() {
 
       {/* Modern Telemetry Banner */}
       <div className="grid gap-3 sm:grid-cols-2">
-        <div className="rounded-xl border border-border/70 bg-card/60 backdrop-blur-sm p-4 space-y-2">
+        <div className="rounded-xl border border-border/70 bg-card p-4 space-y-2">
           <div className="flex items-center justify-between text-xs text-muted-foreground font-medium">
             <span>Docker Networks</span>
             <span className="font-mono text-foreground font-bold">{networks.length} Total</span>
@@ -91,7 +95,7 @@ export function Networks() {
           </div>
         </div>
 
-        <div className="rounded-xl border border-border/70 bg-card/60 backdrop-blur-sm p-4 space-y-2">
+        <div className="rounded-xl border border-border/70 bg-card p-4 space-y-2">
           <div className="flex items-center justify-between text-xs text-muted-foreground font-medium">
             <span>Subnet Isolation</span>
             <span className="font-mono text-foreground font-bold">{customCount} Isolated</span>

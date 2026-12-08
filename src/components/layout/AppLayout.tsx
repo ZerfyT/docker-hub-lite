@@ -9,12 +9,26 @@ interface AppLayoutProps {
   children: ReactNode;
 }
 
+const IGNORED_EVENT_ACTIONS = new Set([
+  "exec_create",
+  "exec_start",
+  "exec_die",
+  "top",
+  "attach",
+  "resize",
+  "health_status",
+]);
+
 export function AppLayout({ children }: AppLayoutProps) {
   const isPolling = useStore((s) => s.isPolling);
   const pollingInterval = useStore((s) => s.pollingInterval);
   const enableTelemetry = useStore((s) => s.enableTelemetry);
   const fetchAllData = useStore((s) => s.fetchAllData);
-  const fetchFastData = useStore((s) => s.fetchFastData);
+  const fetchDockerState = useStore((s) => s.fetchDockerState);
+  const fetchContainers = useStore((s) => s.fetchContainers);
+  const fetchImages = useStore((s) => s.fetchImages);
+  const fetchNetworks = useStore((s) => s.fetchNetworks);
+  const fetchVolumes = useStore((s) => s.fetchVolumes);
   const fetchSystemDf = useStore((s) => s.fetchSystemDf);
   const fetchSystemInfo = useStore((s) => s.fetchSystemInfo);
   const fetchHostStats = useStore((s) => s.fetchHostStats);
@@ -26,46 +40,108 @@ export function AppLayout({ children }: AppLayoutProps) {
       fetchHostStats();
     }
 
-    // Start event stream and listen for docker events to update state reactively
+    // Start event stream and listen for docker events with debounced, targeted updates
     invoke("start_event_stream").catch(console.error);
 
-    const unlistenPromise = listen("docker-event", () => {
-      fetchFastData();
+    const dirtyTypes = new Set<string>();
+    let debounceTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const flushEventUpdates = () => {
+      debounceTimer = null;
+      if (dirtyTypes.size === 0) return;
+
+      const tasks: Promise<void>[] = [fetchDockerState()];
+      if (dirtyTypes.has("container")) tasks.push(fetchContainers());
+      if (dirtyTypes.has("image")) tasks.push(fetchImages());
+      if (dirtyTypes.has("network")) tasks.push(fetchNetworks());
+      if (dirtyTypes.has("volume")) tasks.push(fetchVolumes());
+      dirtyTypes.clear();
+
+      void Promise.allSettled(tasks);
+    };
+
+    const unlistenPromise = listen<any>("docker-event", (event) => {
+      const payload = event.payload;
+      const action = String(payload?.Action || payload?.status || "").split(":")[0];
+      if (IGNORED_EVENT_ACTIONS.has(action)) return;
+
+      const evtType = String(payload?.Type || "container").toLowerCase();
+      dirtyTypes.add(evtType);
+
+      if (debounceTimer) clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(flushEventUpdates, 350);
     });
 
-    // 1-second continuous host telemetry stream for ResourceChart (persists across page switching)
-    let hostStatsInterval: NodeJS.Timeout | undefined;
+    const handleVisibilityChange = () => {
+      if (!document.hidden) {
+        fetchDockerState();
+        fetchContainers();
+        if (enableTelemetry) fetchHostStats();
+      }
+    };
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    // 1-second continuous host telemetry stream (paused when window hidden)
+    let hostStatsInterval: ReturnType<typeof setInterval> | undefined;
     if (enableTelemetry) {
       hostStatsInterval = setInterval(() => {
-        fetchHostStats();
+        if (!document.hidden) {
+          fetchHostStats();
+        }
       }, 1000);
     }
 
     if (!isPolling) {
       return () => {
+        if (debounceTimer) clearTimeout(debounceTimer);
         if (hostStatsInterval) clearInterval(hostStatsInterval);
-        unlistenPromise.then(unlisten => unlisten());
+        document.removeEventListener("visibilitychange", handleVisibilityChange);
+        unlistenPromise.then((unlisten) => unlisten());
       };
     }
 
-    // Fast polling (containers, images, state, etc.)
+    // Fast polling: only daemon ping + containers (images/volumes/networks update via events & 30s slow poll)
     const fastInterval = setInterval(() => {
-      fetchFastData();
+      if (!document.hidden) {
+        void Promise.allSettled([fetchDockerState(), fetchContainers()]);
+      }
     }, pollingInterval || 4000);
 
-    // Slower polling for heavy stats like system df and system info
+    // Slower polling for heavier metadata (images, networks, volumes, system df, system info)
     const slowInterval = setInterval(() => {
-      fetchSystemDf();
-      fetchSystemInfo();
+      if (!document.hidden) {
+        void Promise.allSettled([
+          fetchImages(),
+          fetchNetworks(),
+          fetchVolumes(),
+          fetchSystemDf(),
+          fetchSystemInfo(),
+        ]);
+      }
     }, 30000);
 
     return () => {
+      if (debounceTimer) clearTimeout(debounceTimer);
       if (hostStatsInterval) clearInterval(hostStatsInterval);
       clearInterval(fastInterval);
       clearInterval(slowInterval);
-      unlistenPromise.then(unlisten => unlisten());
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      unlistenPromise.then((unlisten) => unlisten());
     };
-  }, [fetchAllData, fetchFastData, fetchSystemDf, fetchSystemInfo, fetchHostStats, isPolling, pollingInterval, enableTelemetry]);
+  }, [
+    fetchAllData,
+    fetchDockerState,
+    fetchContainers,
+    fetchImages,
+    fetchNetworks,
+    fetchVolumes,
+    fetchSystemDf,
+    fetchSystemInfo,
+    fetchHostStats,
+    isPolling,
+    pollingInterval,
+    enableTelemetry,
+  ]);
 
   return (
     <div className="flex h-screen w-full bg-background overflow-hidden text-foreground">

@@ -67,7 +67,7 @@ export function Sidebar({ className = "" }: SidebarProps) {
     if (item.countKey === "runningContainers" && runningCount > 0) {
       return (
         <span className="ml-auto flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500 font-mono font-semibold border border-emerald-500/20">
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
           {runningCount}
         </span>
       );
@@ -122,7 +122,7 @@ export function Sidebar({ className = "" }: SidebarProps) {
 
   return (
     <aside
-      className={`flex flex-col h-full bg-sidebar/95 backdrop-blur-md border-r border-sidebar-border text-sidebar-foreground select-none ${className}`}
+      className={`flex flex-col h-full bg-sidebar border-r border-sidebar-border text-sidebar-foreground select-none ${className}`}
       aria-label="Application navigation"
     >
       {/* Brand Header */}

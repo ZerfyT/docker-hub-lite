@@ -71,37 +71,30 @@ async fn get_containers(state: State<'_, AppState>) -> Result<Vec<ContainerSumma
     }
 }
 
-// Command to fetch system stats
+// Command to fetch system stats concurrently
 #[tauri::command]
 async fn get_system_info(state: State<'_, AppState>) -> Result<SystemInfo, String> {
-    // Basic health check (if we get here, daemon is up)
-    let ping_result = state.docker.ping().await;
+    let docker = &state.docker;
+    let (ping_result, images_res, volumes_res, info_res) = tokio::join!(
+        docker.ping(),
+        docker.list_images(None::<bollard::image::ListImagesOptions<String>>),
+        docker.list_volumes(None::<bollard::volume::ListVolumesOptions<String>>),
+        docker.info(),
+    );
+
     let system_health = match ping_result {
         Ok(_) => "Healthy".to_string(),
         Err(_) => "Unhealthy".to_string(),
     };
 
-    // Images
-    let images = state
-        .docker
-        .list_images(None::<bollard::image::ListImagesOptions<String>>)
-        .await
-        .unwrap_or_default();
-    let total_images = images.len();
+    let total_images = images_res.unwrap_or_default().len();
 
-    // Volumes (just hardcode space used for now)
-    let volumes = state
-        .docker
-        .list_volumes(None::<bollard::volume::ListVolumesOptions<String>>)
-        .await;
-
-    let volume_storage = match volumes {
+    let volume_storage = match volumes_res {
         Ok(res) => format!("Across {} volumes", res.volumes.unwrap_or_default().len()),
         Err(_) => "Error fetching volumes".to_string(),
     };
 
-    // Detailed Info
-    let info = state.docker.info().await.map_err(|e| e.to_string())?;
+    let info = info_res.map_err(|e| e.to_string())?;
 
     Ok(SystemInfo {
         total_images,
@@ -370,9 +363,101 @@ fn get_host_stats(state: State<'_, AppState>) -> Result<HostStats, String> {
     })
 }
 
+#[derive(Serialize)]
+struct AggregateContainerStats {
+    total_cpu: f64,
+    total_mem: u64,
+    mem_limit: u64,
+    cpu_cores: usize,
+}
+
+#[tauri::command]
+async fn get_containers_aggregate_stats(
+    state: State<'_, AppState>,
+    ids: Vec<String>,
+) -> Result<AggregateContainerStats, String> {
+    use futures_util::stream::{self, StreamExt};
+
+    if ids.is_empty() {
+        return Ok(AggregateContainerStats {
+            total_cpu: 0.0,
+            total_mem: 0,
+            mem_limit: 0,
+            cpu_cores: 0,
+        });
+    }
+
+    let docker = state.docker.clone();
+    let results = stream::iter(ids)
+        .map(|id| {
+            let docker = docker.clone();
+            async move {
+                let options = Some(bollard::container::StatsOptions {
+                    stream: false,
+                    one_shot: true,
+                });
+                let mut stats_stream = docker.stats(&id, options);
+                match stats_stream.next().await {
+                    Some(Ok(stats)) => Some(stats),
+                    _ => None,
+                }
+            }
+        })
+        .buffer_unordered(4)
+        .collect::<Vec<_>>()
+        .await;
+
+    let mut total_cpu = 0.0_f64;
+    let mut total_mem = 0_u64;
+    let mut mem_limit = 0_u64;
+    let mut cpu_cores = 0_usize;
+
+    for stats in results.into_iter().flatten() {
+        total_mem += stats.memory_stats.usage.unwrap_or(0);
+        if mem_limit == 0 {
+            mem_limit = stats.memory_stats.limit.unwrap_or(0);
+        }
+
+        let cpu_total = stats.cpu_stats.cpu_usage.total_usage;
+        let precpu_total = stats.precpu_stats.cpu_usage.total_usage;
+        let sys_total = stats.cpu_stats.system_cpu_usage.unwrap_or(0);
+        let presys_total = stats.precpu_stats.system_cpu_usage.unwrap_or(0);
+        let online_cpus = stats
+            .cpu_stats
+            .online_cpus
+            .map(|c| c as usize)
+            .or_else(|| {
+                stats
+                    .cpu_stats
+                    .cpu_usage
+                    .percpu_usage
+                    .as_ref()
+                    .map(|p| p.len())
+            })
+            .unwrap_or(1)
+            .max(1);
+
+        if cpu_total > precpu_total && sys_total > presys_total {
+            let cpu_delta = (cpu_total - precpu_total) as f64;
+            let sys_delta = (sys_total - presys_total) as f64;
+            total_cpu += (cpu_delta / sys_delta) * (online_cpus as f64) * 100.0;
+        }
+        if cpu_cores == 0 {
+            cpu_cores = online_cpus;
+        }
+    }
+
+    Ok(AggregateContainerStats {
+        total_cpu,
+        total_mem,
+        mem_limit,
+        cpu_cores,
+    })
+}
+
 #[tauri::command]
 async fn get_docker_daemon_state(state: State<'_, AppState>) -> Result<String, String> {
-    match state.docker.info().await {
+    match state.docker.ping().await {
         Ok(_) => Ok("Running".to_string()),
         Err(e) => Err(e.to_string()),
     }
@@ -1223,6 +1308,7 @@ fn main() {
             restart_container,
             inspect_container,
             get_container_stats_once,
+            get_containers_aggregate_stats,
             exec_command,
             get_system_info,
             get_images,

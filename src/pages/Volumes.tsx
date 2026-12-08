@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { PlusIcon } from "@phosphor-icons/react";
 import { useStore } from "@/store/useStore";
@@ -44,8 +44,12 @@ export function Volumes() {
     return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + " " + sizes[i];
   };
 
-  const filteredVolumes = volumes.filter((vol) =>
-    vol.Name.toLowerCase().includes(searchQuery.toLowerCase())
+  const filteredVolumes = useMemo(
+    () =>
+      volumes.filter((vol) =>
+        vol.Name.toLowerCase().includes(searchQuery.toLowerCase())
+      ),
+    [volumes, searchQuery]
   );
 
   const executeBulkDelete = async () => {
@@ -90,7 +94,7 @@ export function Volumes() {
 
       {/* Modern Telemetry Banner */}
       <div className="grid gap-3 sm:grid-cols-2">
-        <div className="rounded-xl border border-border/70 bg-card/60 backdrop-blur-sm p-4 space-y-2">
+        <div className="rounded-xl border border-border/70 bg-card p-4 space-y-2">
           <div className="flex items-center justify-between text-xs text-muted-foreground font-medium">
             <span>Storage Volumes</span>
             <span className="font-mono text-foreground font-bold">{volumes.length} Total</span>
@@ -108,7 +112,7 @@ export function Volumes() {
           </div>
         </div>
 
-        <div className="rounded-xl border border-border/70 bg-card/60 backdrop-blur-sm p-4 space-y-2">
+        <div className="rounded-xl border border-border/70 bg-card p-4 space-y-2">
           <div className="flex items-center justify-between text-xs text-muted-foreground font-medium">
             <span>Volume Disk Allocation</span>
             <span className="font-mono text-foreground font-bold">{formatBytes(totalSize)}</span>

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { MetricCard } from "@/components/dashboard/MetricCard";
 import { ResourceChart } from "@/components/dashboard/ResourceChart";
 import { ContainerTable } from "@/components/dashboard/ContainerTable";
@@ -50,7 +50,10 @@ export function Dashboard() {
     }
   };
 
-  const runningCount = containers.filter((c) => c.State === "running").length;
+  const runningCount = useMemo(
+    () => containers.filter((c) => c.State === "running").length,
+    [containers]
+  );
 
   return (
     <div className="space-y-6">

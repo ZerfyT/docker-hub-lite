@@ -138,12 +138,51 @@ interface AppState {
   fetchDockerConfig: () => Promise<void>;
 }
 
+function formatTickSecond(ms: number): string {
+  const s = Math.floor(ms / 1000) % 60;
+  return s < 10 ? `0${s}` : `${s}`;
+}
+
+function sameContainers(prev: Container[], next: Container[]): boolean {
+  if (prev.length !== next.length) return false;
+  for (let i = 0; i < prev.length; i++) {
+    const a = prev[i];
+    const b = next[i];
+    if (a.Id !== b.Id || a.State !== b.State || a.Status !== b.Status) return false;
+  }
+  return true;
+}
+
+function sameImages(prev: ImageSummary[], next: ImageSummary[]): boolean {
+  if (prev.length !== next.length) return false;
+  for (let i = 0; i < prev.length; i++) {
+    if (prev[i].Id !== next[i].Id || prev[i].Containers !== next[i].Containers) return false;
+  }
+  return true;
+}
+
+function sameNetworks(prev: NetworkSummary[], next: NetworkSummary[]): boolean {
+  if (prev.length !== next.length) return false;
+  for (let i = 0; i < prev.length; i++) {
+    if (prev[i].Id !== next[i].Id || prev[i].Name !== next[i].Name) return false;
+  }
+  return true;
+}
+
+function sameVolumes(prev: VolumeSummary[], next: VolumeSummary[]): boolean {
+  if (prev.length !== next.length) return false;
+  for (let i = 0; i < prev.length; i++) {
+    if (prev[i].Name !== next[i].Name || prev[i].Mountpoint !== next[i].Mountpoint) return false;
+  }
+  return true;
+}
+
 export const useStore = create<AppState>((set, get) => ({
   isPolling: true,
   setIsPolling: (isPolling) => set({ isPolling }),
 
   hostStatsHistory: Array.from({ length: 60 }).map((_, i) => ({
-    time: new Date(Date.now() - (60 - i) * 1000).toLocaleTimeString([], { second: "2-digit" }),
+    time: formatTickSecond(Date.now() - (60 - i) * 1000),
     cpu: 0,
     memory: 0,
   })),
@@ -154,10 +193,11 @@ export const useStore = create<AppState>((set, get) => ({
       const stats = await invoke<{ cpu: number; memory: number }>("get_host_stats");
       const cpuVal = Math.round(stats.cpu);
       const memVal = Math.round(stats.memory);
+      const timeLabel = formatTickSecond(Date.now());
       set((state) => {
-        const next = [...state.hostStatsHistory.slice(1)];
+        const next = state.hostStatsHistory.slice(1);
         next.push({
-          time: new Date().toLocaleTimeString([], { second: "2-digit" }),
+          time: timeLabel,
           cpu: cpuVal,
           memory: memVal,
         });
@@ -213,9 +253,14 @@ export const useStore = create<AppState>((set, get) => ({
   fetchDockerState: async () => {
     try {
       const state = await invoke<string>("get_docker_daemon_state");
-      set({ dockerState: state, dockerStateError: "" });
+      if (get().dockerState !== state || get().dockerStateError !== "") {
+        set({ dockerState: state, dockerStateError: "" });
+      }
     } catch (error) {
-      set({ dockerState: "Disconnected", dockerStateError: error as string });
+      const errStr = String(error);
+      if (get().dockerState !== "Disconnected" || get().dockerStateError !== errStr) {
+        set({ dockerState: "Disconnected", dockerStateError: errStr });
+      }
       console.error("Failed to fetch docker state:", error);
     }
   },
@@ -224,6 +269,16 @@ export const useStore = create<AppState>((set, get) => ({
   fetchSystemInfo: async () => {
     try {
       const info = await invoke<SystemInfo>("get_system_info");
+      const prev = get().systemInfo;
+      if (
+        prev &&
+        prev.total_images === info.total_images &&
+        prev.volume_storage === info.volume_storage &&
+        prev.system_health === info.system_health &&
+        prev.server_version === info.server_version
+      ) {
+        return;
+      }
       set({ systemInfo: info });
     } catch (error) {
       console.error("Failed to fetch system info:", error);
@@ -244,8 +299,10 @@ export const useStore = create<AppState>((set, get) => ({
   containers: [],
   fetchContainers: async () => {
     try {
-      const containers = await invoke<Container[]>("get_containers");
-      set({ containers: containers || [] });
+      const containers = (await invoke<Container[]>("get_containers")) || [];
+      if (!sameContainers(get().containers, containers)) {
+        set({ containers });
+      }
     } catch (error) {
       console.error("Failed to fetch containers:", error);
     }
@@ -254,8 +311,10 @@ export const useStore = create<AppState>((set, get) => ({
   images: [],
   fetchImages: async () => {
     try {
-      const images = await invoke<ImageSummary[]>("get_images");
-      set({ images: images || [] });
+      const images = (await invoke<ImageSummary[]>("get_images")) || [];
+      if (!sameImages(get().images, images)) {
+        set({ images });
+      }
     } catch (error) {
       console.error("Failed to fetch images:", error);
     }
@@ -264,8 +323,10 @@ export const useStore = create<AppState>((set, get) => ({
   networks: [],
   fetchNetworks: async () => {
     try {
-      const networks = await invoke<NetworkSummary[]>("get_networks");
-      set({ networks: networks || [] });
+      const networks = (await invoke<NetworkSummary[]>("get_networks")) || [];
+      if (!sameNetworks(get().networks, networks)) {
+        set({ networks });
+      }
     } catch (error) {
       console.error("Failed to fetch networks:", error);
     }
@@ -274,8 +335,10 @@ export const useStore = create<AppState>((set, get) => ({
   volumes: [],
   fetchVolumes: async () => {
     try {
-      const volumes = await invoke<VolumeSummary[]>("get_volumes");
-      set({ volumes: volumes || [] });
+      const volumes = (await invoke<VolumeSummary[]>("get_volumes")) || [];
+      if (!sameVolumes(get().volumes, volumes)) {
+        set({ volumes });
+      }
     } catch (error) {
       console.error("Failed to fetch volumes:", error);
     }

@@ -30,7 +30,7 @@ export function TableActionsBar({
   totalCount,
 }: TableActionsBarProps) {
   return (
-    <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 p-2 rounded-xl border border-border/70 bg-card/70 backdrop-blur-xs shadow-2xs">
+    <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 p-2 rounded-xl border border-border/70 bg-card shadow-2xs">
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1">
         <div className="relative w-full max-w-sm">
           <MagnifyingGlassIcon className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground pointer-events-none" />

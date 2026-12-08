@@ -70,10 +70,12 @@ export function StatsTab({ containerId, isRunning }: { containerId: string; isRu
   };
 
   useEffect(() => {
-    let interval: NodeJS.Timeout;
+    let interval: ReturnType<typeof setInterval>;
     if (isRunning) {
       fetchStats();
-      interval = setInterval(fetchStats, 4000);
+      interval = setInterval(() => {
+        if (!document.hidden) fetchStats();
+      }, 4000);
     }
     return () => clearInterval(interval);
   }, [containerId, isRunning]);
@@ -136,7 +138,7 @@ export function StatsTab({ containerId, isRunning }: { containerId: string; isRu
   }
 
   return (
-    <div className="flex flex-col h-full w-full min-h-0 overflow-hidden rounded-xl border border-border/70 bg-card/40 backdrop-blur-xs">
+    <div className="flex flex-col h-full w-full min-h-0 overflow-hidden rounded-xl border border-border/70 bg-card">
       <div className="flex items-center justify-between p-4 pb-2 border-b border-border/40">
         <div className="flex items-center gap-2">
           <span className="relative flex h-2.5 w-2.5">
@@ -167,7 +169,7 @@ export function StatsTab({ containerId, isRunning }: { containerId: string; isRu
         {/* Metric Summary Cards */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
           {/* CPU Card */}
-          <Card className="rounded-xl border border-border/70 bg-card/60 backdrop-blur-sm shadow-xs">
+          <Card className="rounded-xl border border-border/70 bg-card shadow-xs">
             <CardContent className="p-3.5 space-y-1.5">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
@@ -191,7 +193,7 @@ export function StatsTab({ containerId, isRunning }: { containerId: string; isRu
           </Card>
 
           {/* Memory Card */}
-          <Card className="rounded-xl border border-border/70 bg-card/60 backdrop-blur-sm shadow-xs">
+          <Card className="rounded-xl border border-border/70 bg-card shadow-xs">
             <CardContent className="p-3.5 space-y-1.5">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
@@ -217,7 +219,7 @@ export function StatsTab({ containerId, isRunning }: { containerId: string; isRu
           </Card>
 
           {/* Network Card */}
-          <Card className="rounded-xl border border-border/70 bg-card/60 backdrop-blur-sm shadow-xs">
+          <Card className="rounded-xl border border-border/70 bg-card shadow-xs">
             <CardContent className="p-3.5 space-y-1.5">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
@@ -240,7 +242,7 @@ export function StatsTab({ containerId, isRunning }: { containerId: string; isRu
           </Card>
 
           {/* Block I/O Card */}
-          <Card className="rounded-xl border border-border/70 bg-card/60 backdrop-blur-sm shadow-xs">
+          <Card className="rounded-xl border border-border/70 bg-card shadow-xs">
             <CardContent className="p-3.5 space-y-1.5">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">

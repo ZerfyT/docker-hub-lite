@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, memo } from "react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import {
@@ -38,7 +38,7 @@ interface VolumeTableProps {
   onSelectedChange?: (selected: string[]) => void;
 }
 
-export function VolumeTable({ volumes, onRefresh, selected = [], onSelectedChange }: VolumeTableProps) {
+export const VolumeTable = memo(function VolumeTable({ volumes, onRefresh, selected = [], onSelectedChange }: VolumeTableProps) {
   const systemDf = useStore((s) => s.systemDf);
   const [volumeToDelete, setVolumeToDelete] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
@@ -114,10 +114,10 @@ export function VolumeTable({ volumes, onRefresh, selected = [], onSelectedChang
       tabIndex={0}
       role="region"
       aria-label="Volumes list"
-      className="rounded-xl border border-border/80 bg-card/60 backdrop-blur-sm shadow-xs overflow-x-auto text-sm focus-visible:ring-1 focus-visible:ring-primary focus-visible:outline-none"
+      className="rounded-xl border border-border/80 bg-card shadow-xs overflow-x-auto text-sm focus-visible:ring-1 focus-visible:ring-primary focus-visible:outline-none"
     >
       <Table>
-        <TableHeader className="bg-muted/50 backdrop-blur-xs sticky top-0 z-10">
+        <TableHeader className="bg-muted/90 sticky top-0 z-10">
           <TableRow className="border-border/60 hover:bg-transparent">
             <TableHead className="w-10 text-center pl-4">
               <Checkbox
@@ -247,4 +247,4 @@ export function VolumeTable({ volumes, onRefresh, selected = [], onSelectedChang
       </AlertDialog>
     </div>
   );
-}
+});

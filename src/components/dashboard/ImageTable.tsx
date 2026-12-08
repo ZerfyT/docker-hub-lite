@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, memo } from "react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import {
@@ -39,7 +39,7 @@ interface ImageTableProps {
   onRunImage?: (imageTag: string) => void;
 }
 
-export function ImageTable({ images, onRefresh, selected = [], onSelectedChange, onRunImage }: ImageTableProps) {
+export const ImageTable = memo(function ImageTable({ images, onRefresh, selected = [], onSelectedChange, onRunImage }: ImageTableProps) {
   const [imageToDelete, setImageToDelete] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -101,10 +101,10 @@ export function ImageTable({ images, onRefresh, selected = [], onSelectedChange,
       tabIndex={0}
       role="region"
       aria-label="Images list"
-      className="rounded-xl border border-border/80 bg-card/60 backdrop-blur-sm shadow-xs overflow-x-auto text-sm focus-visible:ring-1 focus-visible:ring-primary focus-visible:outline-none"
+      className="rounded-xl border border-border/80 bg-card shadow-xs overflow-x-auto text-sm focus-visible:ring-1 focus-visible:ring-primary focus-visible:outline-none"
     >
       <Table>
-        <TableHeader className="bg-muted/50 backdrop-blur-xs sticky top-0 z-10">
+        <TableHeader className="bg-muted/90 sticky top-0 z-10">
           <TableRow className="border-border/60 hover:bg-transparent">
             <TableHead className="w-[44px] text-center pl-4">
               <Checkbox
@@ -295,4 +295,4 @@ export function ImageTable({ images, onRefresh, selected = [], onSelectedChange,
       </AlertDialog>
     </div>
   );
-}
+});

@@ -60,14 +60,14 @@ export function Ports() {
 
       {/* Modern Telemetry Banner */}
       <div className="grid gap-3 sm:grid-cols-2">
-        <div className="rounded-xl border border-border/70 bg-card/60 backdrop-blur-sm p-4 space-y-2">
+        <div className="rounded-xl border border-border/70 bg-card p-4 space-y-2">
           <div className="flex items-center justify-between text-xs text-muted-foreground font-medium">
             <span>Port Forwarding Inventory</span>
             <span className="font-mono text-foreground font-bold">{allPorts.length} Mapped</span>
           </div>
           <div className="flex items-center gap-3 text-xs font-mono">
             <span className="inline-flex items-center gap-1.5 text-emerald-500 font-semibold">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
               {publishedCount} Published
             </span>
             <span className="text-muted-foreground/40">•</span>
@@ -75,7 +75,7 @@ export function Ports() {
           </div>
         </div>
 
-        <div className="rounded-xl border border-border/70 bg-card/60 backdrop-blur-sm p-4 space-y-2">
+        <div className="rounded-xl border border-border/70 bg-card p-4 space-y-2">
           <div className="flex items-center justify-between text-xs text-muted-foreground font-medium">
             <span>Host Loopback Binding</span>
             <span className="font-mono text-foreground font-bold">127.0.0.1</span>
@@ -99,10 +99,10 @@ export function Ports() {
         tabIndex={0}
         role="region"
         aria-label="Ports list"
-        className="rounded-xl border border-border/80 bg-card/60 backdrop-blur-sm shadow-xs overflow-x-auto text-sm focus-visible:ring-1 focus-visible:ring-primary focus-visible:outline-none"
+        className="rounded-xl border border-border/80 bg-card shadow-xs overflow-x-auto text-sm focus-visible:ring-1 focus-visible:ring-primary focus-visible:outline-none"
       >
         <Table>
-          <TableHeader className="bg-muted/50 backdrop-blur-xs sticky top-0 z-10">
+          <TableHeader className="bg-muted/90 sticky top-0 z-10">
             <TableRow className="border-border/60 hover:bg-transparent">
               <TableHead className="font-semibold text-foreground min-w-[180px]">Container</TableHead>
               <TableHead className="font-semibold text-foreground min-w-[220px]">Host & Container Binding</TableHead>
@@ -166,7 +166,7 @@ export function Ports() {
                   <TableCell>
                     {p.publicPort ? (
                       <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                         <span>Published</span>
                       </span>
                     ) : (

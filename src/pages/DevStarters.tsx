@@ -192,7 +192,7 @@ export function DevStarters() {
       </div>
 
       {/* Category filters */}
-      <div className="flex items-center gap-1.5 p-1 bg-muted/40 backdrop-blur-xs rounded-xl border border-border/70 w-fit overflow-x-auto max-w-full">
+      <div className="flex items-center gap-1.5 p-1 bg-muted/60 rounded-xl border border-border/70 w-fit overflow-x-auto max-w-full">
         {[
           { id: "all", label: "All Templates", count: STARTERS.length },
           { id: "database", label: "Databases", count: STARTERS.filter(s => s.category === "database").length },
@@ -225,7 +225,7 @@ export function DevStarters() {
           return (
             <Card
               key={starter.id}
-              className={`flex flex-col justify-between border rounded-xl shadow-xs bg-card/60 backdrop-blur-sm transition-all duration-200 hover:shadow-md ${
+              className={`flex flex-col justify-between border rounded-xl shadow-xs bg-card transition-colors duration-150 hover:shadow-sm ${
                 runningContainer
                   ? "border-emerald-500/40 hover:border-emerald-500/60"
                   : "border-border/70 hover:border-primary/40"
@@ -260,7 +260,7 @@ export function DevStarters() {
                       className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25 hover:bg-emerald-500/20 transition-colors"
                       title="View running container details"
                     >
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                       <span>Active</span>
                       <ArrowSquareOutIcon className="w-3 h-3 opacity-70" />
                     </button>

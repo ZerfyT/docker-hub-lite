@@ -256,14 +256,14 @@ export function AppSettings() {
 
       {/* Top Telemetry Strip */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <div className="p-3.5 rounded-xl border border-border/70 bg-card/60 backdrop-blur-sm shadow-xs space-y-1">
+        <div className="p-3.5 rounded-xl border border-border/70 bg-card shadow-xs space-y-1">
           <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
             Engine Health
           </span>
           <div className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
             <span
               className={`w-2 h-2 rounded-full ${
-                dockerState === "Running" ? "bg-emerald-500 animate-pulse" : "bg-red-500"
+                dockerState === "Running" ? "bg-emerald-500" : "bg-red-500"
               }`}
             />
             <span>{dockerState === "Running" ? "Active & Healthy" : "Disconnected"}</span>
@@ -273,7 +273,7 @@ export function AppSettings() {
           </p>
         </div>
 
-        <div className="p-3.5 rounded-xl border border-border/70 bg-card/60 backdrop-blur-sm shadow-xs space-y-1">
+        <div className="p-3.5 rounded-xl border border-border/70 bg-card shadow-xs space-y-1">
           <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
             Polling Frequency
           </span>
@@ -285,7 +285,7 @@ export function AppSettings() {
           </p>
         </div>
 
-        <div className="p-3.5 rounded-xl border border-border/70 bg-card/60 backdrop-blur-sm shadow-xs space-y-1">
+        <div className="p-3.5 rounded-xl border border-border/70 bg-card shadow-xs space-y-1">
           <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
             Reclaimable Cache
           </span>
@@ -295,7 +295,7 @@ export function AppSettings() {
           <p className="text-[10px] text-muted-foreground truncate">Dangling images & volumes</p>
         </div>
 
-        <div className="p-3.5 rounded-xl border border-border/70 bg-card/60 backdrop-blur-sm shadow-xs space-y-1">
+        <div className="p-3.5 rounded-xl border border-border/70 bg-card shadow-xs space-y-1">
           <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
             Active Theme
           </span>
@@ -311,7 +311,7 @@ export function AppSettings() {
       <div
         role="tablist"
         aria-label="Settings categories"
-        className="flex items-center gap-1.5 p-1 bg-muted/40 backdrop-blur-xs rounded-xl border border-border/70 overflow-x-auto max-w-full"
+        className="flex items-center gap-1.5 p-1 bg-muted/60 rounded-xl border border-border/70 overflow-x-auto max-w-full"
       >
         {tabs.map((tab) => {
           const isSelected = activeTab === tab.id;
@@ -348,7 +348,7 @@ export function AppSettings() {
         className="space-y-6 focus-visible:outline-none"
       >
         {/* Appearance Settings */}
-        <div className="rounded-xl border border-border/70 bg-card/60 backdrop-blur-sm shadow-xs overflow-hidden">
+        <div className="rounded-xl border border-border/70 bg-card shadow-xs overflow-hidden">
           <div className="p-6 pb-4 border-b border-border/50">
             <h3 className="font-semibold text-base leading-none text-foreground flex items-center gap-2">
               <SunIcon className="h-4 w-4 text-primary" weight="fill" />
@@ -431,7 +431,7 @@ export function AppSettings() {
         className="space-y-6 focus-visible:outline-none"
       >
         {/* Polling & Engine Sync */}
-        <div className="rounded-xl border border-border/70 bg-card/60 backdrop-blur-sm shadow-xs overflow-hidden">
+        <div className="rounded-xl border border-border/70 bg-card shadow-xs overflow-hidden">
           <div className="p-6 pb-4 border-b border-border/50">
             <h3 className="font-semibold text-base leading-none text-foreground flex items-center gap-2">
               <ArrowsClockwiseIcon className="h-4 w-4 text-primary" weight="fill" />
@@ -478,7 +478,7 @@ export function AppSettings() {
         </div>
 
         {/* daemon.json Inspector */}
-        <div className="rounded-xl border border-border/70 bg-card/60 backdrop-blur-sm shadow-xs overflow-hidden">
+        <div className="rounded-xl border border-border/70 bg-card shadow-xs overflow-hidden">
           <div className="p-6 pb-4 border-b border-border/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h3 className="font-semibold text-base leading-none text-foreground flex items-center gap-2">
@@ -542,7 +542,7 @@ export function AppSettings() {
         </div>
 
         {/* Host Limits Advisory */}
-        <div className="rounded-xl border border-border/70 bg-card/60 backdrop-blur-sm shadow-xs overflow-hidden">
+        <div className="rounded-xl border border-border/70 bg-card shadow-xs overflow-hidden">
           <div className="p-6 pb-4 border-b border-border/50">
             <h3 className="font-semibold text-base leading-none text-foreground flex items-center gap-2">
               <CpuIcon className="h-4 w-4 text-primary" weight="fill" />
@@ -582,7 +582,7 @@ export function AppSettings() {
       >
         {/* Storage Allocation Overview */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          <div className="p-4 rounded-xl border border-border/70 bg-card/60 backdrop-blur-sm shadow-xs space-y-1">
+          <div className="p-4 rounded-xl border border-border/70 bg-card shadow-xs space-y-1">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Image Layers</span>
               <StackIcon className="h-4 w-4 text-primary" />
@@ -593,7 +593,7 @@ export function AppSettings() {
             <p className="text-xs text-muted-foreground">{systemDf?.Images?.length || 0} cached images</p>
           </div>
 
-          <div className="p-4 rounded-xl border border-border/70 bg-card/60 backdrop-blur-sm shadow-xs space-y-1">
+          <div className="p-4 rounded-xl border border-border/70 bg-card shadow-xs space-y-1">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Local Volumes</span>
               <HardDrivesIcon className="h-4 w-4 text-primary" />
@@ -604,7 +604,7 @@ export function AppSettings() {
             <p className="text-xs text-muted-foreground">{systemDf?.Volumes?.length || 0} active/detached volumes</p>
           </div>
 
-          <div className="p-4 rounded-xl border border-border/70 bg-card/60 backdrop-blur-sm shadow-xs space-y-1">
+          <div className="p-4 rounded-xl border border-border/70 bg-card shadow-xs space-y-1">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Build Cache</span>
               <BroomIcon className="h-4 w-4 text-primary" />
@@ -615,7 +615,7 @@ export function AppSettings() {
             <p className="text-xs text-muted-foreground">{systemDf?.BuildCache?.length || 0} build stages</p>
           </div>
 
-          <div className="p-4 rounded-xl border border-border/70 bg-card/60 backdrop-blur-sm shadow-xs space-y-1">
+          <div className="p-4 rounded-xl border border-border/70 bg-card shadow-xs space-y-1">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Reclaimable Cache</span>
               <TrashIcon className="h-4 w-4 text-emerald-500" />
@@ -628,7 +628,7 @@ export function AppSettings() {
         </div>
 
         {/* TARGETED RESOURCE CLEANUPS WITH CONFIRMATION MODALS */}
-        <div className="rounded-xl border border-border/70 bg-card/60 backdrop-blur-sm shadow-xs overflow-hidden">
+        <div className="rounded-xl border border-border/70 bg-card shadow-xs overflow-hidden">
           <div className="p-6 pb-4 border-b border-border/50">
             <h3 className="font-semibold text-base leading-none text-foreground flex items-center gap-2">
               <BroomIcon className="h-4 w-4 text-primary" weight="fill" />
@@ -951,7 +951,7 @@ export function AppSettings() {
         hidden={activeTab !== "tools"}
         className="space-y-6 focus-visible:outline-none"
       >
-        <div className="rounded-xl border border-border/70 bg-card/60 backdrop-blur-sm shadow-xs overflow-hidden">
+        <div className="rounded-xl border border-border/70 bg-card shadow-xs overflow-hidden">
           <div className="p-6 pb-4 border-b border-border/50">
             <h3 className="font-semibold text-base leading-none text-foreground flex items-center gap-2">
               <TerminalWindowIcon className="h-4 w-4 text-primary" weight="fill" />
@@ -1030,7 +1030,7 @@ export function AppSettings() {
         className="space-y-6 focus-visible:outline-none"
       >
         {/* About App Card */}
-        <div className="rounded-xl border border-border/70 bg-card/60 backdrop-blur-sm shadow-xs overflow-hidden">
+        <div className="rounded-xl border border-border/70 bg-card shadow-xs overflow-hidden">
           <div className="p-6 pb-4 border-b border-border/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h3 className="font-semibold text-base leading-none text-foreground flex items-center gap-2">
@@ -1080,7 +1080,7 @@ export function AppSettings() {
         </div>
 
         {/* Keyboard Shortcuts Cheat Sheet */}
-        <div className="rounded-xl border border-border/70 bg-card/60 backdrop-blur-sm shadow-xs overflow-hidden">
+        <div className="rounded-xl border border-border/70 bg-card shadow-xs overflow-hidden">
           <div className="p-6 pb-4 border-b border-border/50">
             <h3 className="font-semibold text-base leading-none text-foreground flex items-center gap-2">
               <KeyboardIcon className="h-4 w-4 text-primary" weight="fill" />
@@ -1121,7 +1121,7 @@ export function AppSettings() {
         </div>
 
         {/* Troubleshooting Common Issues */}
-        <div className="rounded-xl border border-border/70 bg-card/60 backdrop-blur-sm shadow-xs overflow-hidden">
+        <div className="rounded-xl border border-border/70 bg-card shadow-xs overflow-hidden">
           <div className="p-6 pb-4 border-b border-border/50">
             <h3 className="font-semibold text-base leading-none text-foreground flex items-center gap-2">
               <QuestionIcon className="h-4 w-4 text-primary" weight="fill" />

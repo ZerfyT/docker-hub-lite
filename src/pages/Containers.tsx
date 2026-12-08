@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { ContainerTable } from "@/components/dashboard/ContainerTable";
 import { PlayIcon, SquareIcon, PauseIcon } from "@phosphor-icons/react";
 import { TableActionsBar } from "@/components/dashboard/TableActionsBar";
@@ -8,6 +8,13 @@ import { invoke } from "@tauri-apps/api/core";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { RunContainerModal } from "@/components/modals/RunContainerModal";
+
+interface AggregateStats {
+  total_cpu: number;
+  total_mem: number;
+  mem_limit: number;
+  cpu_cores: number;
+}
 
 export function Containers() {
   const containers = useStore((s) => s.containers);
@@ -30,60 +37,46 @@ export function Containers() {
     return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + sizes[i];
   };
 
+  const runningIdsKey = useMemo(
+    () =>
+      containers
+        .filter((c) => c.State === "running")
+        .map((c) => c.Id)
+        .join(","),
+    [containers]
+  );
+
   useEffect(() => {
-    let interval: NodeJS.Timeout;
+    const ids = runningIdsKey ? runningIdsKey.split(",") : [];
+    if (ids.length === 0) {
+      setTotalCPU(0);
+      setTotalMem(0);
+      return;
+    }
+
+    let cancelled = false;
 
     const fetchAggregateStats = async () => {
-      const runningContainers = containers.filter(c => c.State === "running");
-      if (runningContainers.length === 0) {
-        setTotalCPU(0);
-        setTotalMem(0);
-        return;
-      }
-
-      let sumCpu = 0;
-      let sumMem = 0;
-      let limitMem = 0;
-      let limitCpu = 0;
-
+      if (document.hidden) return;
       try {
-        const statsPromises = runningContainers.map(c =>
-          invoke<string>("get_container_stats_once", { id: c.Id }).catch(() => null)
-        );
-        const results = await Promise.all(statsPromises);
-
-        for (const raw of results) {
-          if (!raw) continue;
-          const stats = JSON.parse(raw);
-
-          const usage = stats.memory_stats?.usage || 0;
-          sumMem += usage;
-          if (limitMem === 0) limitMem = stats.memory_stats?.limit || 0;
-
-          const cpuDelta = stats.cpu_stats?.cpu_usage?.total_usage - (stats.precpu_stats?.cpu_usage?.total_usage || 0);
-          const systemDelta = stats.cpu_stats?.system_cpu_usage - (stats.precpu_stats?.system_cpu_usage || 0);
-          const onlineCpus = stats.cpu_stats?.online_cpus || stats.cpu_stats?.cpu_usage?.percpu_usage?.length || 1;
-
-          if (systemDelta > 0 && cpuDelta > 0) {
-            sumCpu += (cpuDelta / systemDelta) * onlineCpus * 100;
-          }
-          if (limitCpu === 0) limitCpu = onlineCpus;
-        }
-
-        setTotalCPU(sumCpu);
-        setTotalMem(sumMem);
-        setMemLimit(limitMem);
-        setCpuCores(limitCpu);
-
+        const res = await invoke<AggregateStats>("get_containers_aggregate_stats", { ids });
+        if (cancelled) return;
+        setTotalCPU(res.total_cpu);
+        setTotalMem(res.total_mem);
+        if (res.mem_limit > 0) setMemLimit(res.mem_limit);
+        if (res.cpu_cores > 0) setCpuCores(res.cpu_cores);
       } catch (e) {
-        console.error("Error fetching stats for containers top bar:", e);
+        console.error("Error fetching aggregate stats:", e);
       }
     };
 
     fetchAggregateStats();
-    interval = setInterval(fetchAggregateStats, 3000);
-    return () => clearInterval(interval);
-  }, [containers]);
+    const interval = setInterval(fetchAggregateStats, 4000);
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+    };
+  }, [runningIdsKey]);
 
   const handleBulkAction = async (action: string) => {
     if (selected.length === 0) return;
@@ -99,13 +92,21 @@ export function Containers() {
     }
   };
 
-  const filteredContainers = containers.filter(
-    (c) => {
-      const matchesSearch = c.Names?.[0]?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        c.Image?.toLowerCase().includes(searchQuery.toLowerCase());
-      const matchesStatus = showOnlyRunning ? c.State === "running" : true;
-      return matchesSearch && matchesStatus;
-    }
+  const filteredContainers = useMemo(
+    () =>
+      containers.filter((c) => {
+        const matchesSearch =
+          c.Names?.[0]?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          c.Image?.toLowerCase().includes(searchQuery.toLowerCase());
+        const matchesStatus = showOnlyRunning ? c.State === "running" : true;
+        return matchesSearch && matchesStatus;
+      }),
+    [containers, searchQuery, showOnlyRunning]
+  );
+
+  const runningCount = useMemo(
+    () => containers.filter((c) => c.State === "running").length,
+    [containers]
   );
 
   return (
@@ -124,19 +125,19 @@ export function Containers() {
       {/* Modern Telemetry Banner */}
       <div className="grid gap-3 sm:grid-cols-3">
         {/* Container Status Card */}
-        <div className="rounded-xl border border-border/70 bg-card/60 backdrop-blur-sm p-4 space-y-2">
+        <div className="rounded-xl border border-border/70 bg-card p-4 space-y-2">
           <div className="flex items-center justify-between text-xs text-muted-foreground font-medium">
             <span>Container Fleet</span>
             <span className="font-mono text-foreground font-bold">{containers.length} Total</span>
           </div>
           <div className="flex items-center gap-3 text-xs font-mono">
             <span className="inline-flex items-center gap-1.5 text-emerald-500 font-semibold">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-              {containers.filter(c => c.State === "running").length} Running
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+              {runningCount} Running
             </span>
             <span className="text-muted-foreground/40">•</span>
             <span className="text-muted-foreground">
-              {containers.filter(c => c.State !== "running").length} Stopped
+              {containers.length - runningCount} Stopped
             </span>
           </div>
           <div className="w-full bg-muted/60 h-1.5 rounded-full overflow-hidden flex">
@@ -144,7 +145,7 @@ export function Containers() {
               className="bg-emerald-500 h-full transition-all duration-300"
               style={{
                 width: containers.length > 0
-                  ? `${(containers.filter(c => c.State === "running").length / containers.length) * 100}%`
+                  ? `${(runningCount / containers.length) * 100}%`
                   : "0%"
               }}
             />
@@ -153,7 +154,7 @@ export function Containers() {
         </div>
 
         {/* CPU Usage Card */}
-        <div className="rounded-xl border border-border/70 bg-card/60 backdrop-blur-sm p-4 space-y-2">
+        <div className="rounded-xl border border-border/70 bg-card p-4 space-y-2">
           <div className="flex items-center justify-between text-xs text-muted-foreground font-medium">
             <span>Aggregated CPU Load</span>
             <span className="font-mono text-primary font-bold">{totalCPU.toFixed(1)}%</span>
@@ -172,7 +173,7 @@ export function Containers() {
         </div>
 
         {/* Memory Usage Card */}
-        <div className="rounded-xl border border-border/70 bg-card/60 backdrop-blur-sm p-4 space-y-2">
+        <div className="rounded-xl border border-border/70 bg-card p-4 space-y-2">
           <div className="flex items-center justify-between text-xs text-muted-foreground font-medium">
             <span>Container Memory</span>
             <span className="font-mono text-foreground font-bold">{formatBytes(totalMem)}</span>

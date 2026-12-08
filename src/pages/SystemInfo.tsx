@@ -67,7 +67,7 @@ export function SystemInfo() {
       </div>
 
       {/* Advanced Engine Details */}
-      <Card className="rounded-xl border border-border/80 bg-card/60 backdrop-blur-sm shadow-xs">
+      <Card className="rounded-xl border border-border/80 bg-card shadow-xs">
         <CardHeader className="border-b border-border/50 pb-4">
           <div className="flex items-center gap-2">
             <CpuIcon className="h-5 w-5 text-primary" weight="fill" />
@@ -95,7 +95,7 @@ export function SystemInfo() {
                 >
                   <span
                     className={`w-1.5 h-1.5 rounded-full ${
-                      systemInfo?.system_health === "Healthy" ? "bg-emerald-500 animate-pulse" : "bg-destructive"
+                      systemInfo?.system_health === "Healthy" ? "bg-emerald-500" : "bg-destructive"
                     }`}
                   />
                   <span>{systemInfo?.system_health === "Healthy" ? "Verified Passing" : "Degraded"}</span>

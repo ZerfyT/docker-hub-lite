@@ -46,7 +46,7 @@ export function Header() {
   const isRunning = dockerState === "Running";
 
   return (
-    <header className="h-14 flex items-center justify-between px-6 border-b border-border/70 bg-background/80 backdrop-blur-md sticky top-0 z-30 select-none">
+    <header className="h-14 flex items-center justify-between px-6 border-b border-border/70 bg-background/95 sticky top-0 z-30 select-none">
       <div className="flex items-center gap-4 flex-1">
         <Breadcrumb>
           <BreadcrumbList>
@@ -105,20 +105,12 @@ export function Header() {
           )}
           title={dockerStateError || (isRunning ? "Docker Daemon is active" : "Docker Daemon is disconnected")}
         >
-          <span className="relative flex h-2 w-2">
-            <span
-              className={cn(
-                "animate-ping absolute inline-flex h-full w-full rounded-full opacity-75",
-                isRunning ? "bg-emerald-400" : "bg-red-400"
-              )}
-            />
-            <span
-              className={cn(
-                "relative inline-flex rounded-full h-2 w-2",
-                isRunning ? "bg-emerald-500" : "bg-red-500"
-              )}
-            />
-          </span>
+          <span
+            className={cn(
+              "inline-flex rounded-full h-2 w-2",
+              isRunning ? "bg-emerald-500 ring-2 ring-emerald-500/25" : "bg-red-500 ring-2 ring-red-500/25"
+            )}
+          />
           <span className="font-mono text-[11px]">{dockerState || "Offline"}</span>
         </div>
       </div>

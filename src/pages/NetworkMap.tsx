@@ -116,7 +116,7 @@ export function NetworkMap() {
 
       {/* Modern Telemetry Banner */}
       <div className="grid gap-3 sm:grid-cols-3 shrink-0">
-        <div className="rounded-xl border border-border/70 bg-card/60 backdrop-blur-sm p-4 space-y-1">
+        <div className="rounded-xl border border-border/70 bg-card p-4 space-y-1">
           <span className="text-xs text-muted-foreground font-medium uppercase tracking-wider">
             Network Bridges
           </span>
@@ -126,7 +126,7 @@ export function NetworkMap() {
           <p className="text-[11px] text-muted-foreground">Software-defined routing domains</p>
         </div>
 
-        <div className="rounded-xl border border-border/70 bg-card/60 backdrop-blur-sm p-4 space-y-1">
+        <div className="rounded-xl border border-border/70 bg-card p-4 space-y-1">
           <span className="text-xs text-muted-foreground font-medium uppercase tracking-wider">
             Container Nodes
           </span>
@@ -134,12 +134,12 @@ export function NetworkMap() {
             {containers.length} Attached
           </div>
           <p className="text-[11px] text-emerald-500 font-semibold flex items-center gap-1">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
             {runningCount} active route(s)
           </p>
         </div>
 
-        <div className="rounded-xl border border-border/70 bg-card/60 backdrop-blur-sm p-4 space-y-1">
+        <div className="rounded-xl border border-border/70 bg-card p-4 space-y-1">
           <span className="text-xs text-muted-foreground font-medium uppercase tracking-wider">
             Active Edges
           </span>
@@ -151,7 +151,7 @@ export function NetworkMap() {
       </div>
 
       <div
-        className="rounded-xl border border-border/80 bg-card/60 backdrop-blur-sm shadow-xs flex-1 min-h-[550px] overflow-hidden"
+        className="rounded-xl border border-border/80 bg-card shadow-xs flex-1 min-h-[550px] overflow-hidden"
         style={{ width: "100%", height: "65vh" }}
       >
         <ReactFlow

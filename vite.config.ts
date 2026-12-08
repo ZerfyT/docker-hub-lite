@@ -27,9 +27,6 @@ export default defineConfig(async () => ({
             if (id.includes("@xyflow")) {
               return "vendor-flow";
             }
-            if (id.includes("recharts")) {
-              return "vendor-charts";
-            }
             if (id.includes("@phosphor-icons")) {
               return "vendor-icons";
             }

@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Icon } from "@phosphor-icons/react";
 
@@ -10,7 +11,7 @@ interface MetricCardProps {
   variant?: "default" | "emerald" | "amber" | "blue";
 }
 
-export function MetricCard({
+export const MetricCard = memo(function MetricCard({
   title,
   value,
   description,
@@ -45,7 +46,7 @@ export function MetricCard({
   const styles = getVariantStyles();
 
   return (
-    <Card className={`group relative overflow-hidden rounded-xl border border-border/80 bg-card/60 backdrop-blur-sm shadow-xs transition-all duration-200 hover:shadow-md ${styles.glow}`}>
+    <Card className={`group relative overflow-hidden rounded-xl border border-border/80 bg-card shadow-xs transition-colors duration-150 hover:shadow-sm ${styles.glow}`}>
       <CardContent className="p-5">
         <div className="flex items-center justify-between gap-4">
           <div className="space-y-1">
@@ -70,4 +71,4 @@ export function MetricCard({
       </CardContent>
     </Card>
   );
-}
+});

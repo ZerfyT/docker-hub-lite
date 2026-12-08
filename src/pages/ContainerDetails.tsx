@@ -113,7 +113,7 @@ export function ContainerDetails() {
   return (
     <div className="flex flex-col h-[calc(100vh-9.5rem)] min-h-[460px] space-y-4">
       {/* Elevated Header Card */}
-      <div className="shrink-0 flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl border border-border/80 bg-card/60 backdrop-blur-sm shadow-xs">
+      <div className="shrink-0 flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl border border-border/80 bg-card shadow-xs">
         <div className="flex items-center gap-3">
           <Button
             variant="ghost"
@@ -146,7 +146,7 @@ export function ContainerDetails() {
                 <span
                   className={`w-1.5 h-1.5 rounded-full ${
                     isRunning
-                      ? "bg-emerald-500 animate-pulse"
+                      ? "bg-emerald-500"
                       : isPaused
                       ? "bg-amber-500"
                       : "bg-zinc-400"
@@ -273,7 +273,7 @@ export function ContainerDetails() {
       </div>
 
       {/* Tabs Navigation */}
-      <div className="shrink-0 flex items-center gap-1.5 p-1 bg-muted/40 backdrop-blur-xs rounded-xl border border-border/70 overflow-x-auto max-w-full">
+      <div className="shrink-0 flex items-center gap-1.5 p-1 bg-muted/60 rounded-xl border border-border/70 overflow-x-auto max-w-full">
         {tabs.map((tab) => {
           const isActive = defaultTab === tab.id;
           return (

@@ -108,7 +108,7 @@ export function Events() {
 
       {/* Modern Telemetry Banner */}
       <div className="grid gap-3 sm:grid-cols-2">
-        <div className="rounded-xl border border-border/70 bg-card/60 backdrop-blur-sm p-4 space-y-2">
+        <div className="rounded-xl border border-border/70 bg-card p-4 space-y-2">
           <div className="flex items-center justify-between text-xs text-muted-foreground font-medium">
             <span>Event Ingestion Stream</span>
             <span className="font-mono text-foreground font-bold">{events.length} Buffered</span>
@@ -121,7 +121,7 @@ export function Events() {
             >
               <span
                 className={`w-1.5 h-1.5 rounded-full ${
-                  isPaused ? "bg-amber-500" : "bg-emerald-500 animate-pulse"
+                  isPaused ? "bg-amber-500" : "bg-emerald-500"
                 }`}
               />
               {isPaused ? "Paused" : "Live Streaming"}
@@ -131,7 +131,7 @@ export function Events() {
           </div>
         </div>
 
-        <div className="rounded-xl border border-border/70 bg-card/60 backdrop-blur-sm p-4 space-y-2">
+        <div className="rounded-xl border border-border/70 bg-card p-4 space-y-2">
           <div className="flex items-center justify-between text-xs text-muted-foreground font-medium">
             <span>Daemon Event Pipeline</span>
             <span className="font-mono text-foreground font-bold">docker.events()</span>
@@ -155,10 +155,10 @@ export function Events() {
         tabIndex={0}
         role="region"
         aria-label="Docker events stream"
-        className="rounded-xl border border-border/80 bg-card/60 backdrop-blur-sm shadow-xs overflow-x-auto text-sm focus-visible:ring-1 focus-visible:ring-primary focus-visible:outline-none"
+        className="rounded-xl border border-border/80 bg-card shadow-xs overflow-x-auto text-sm focus-visible:ring-1 focus-visible:ring-primary focus-visible:outline-none"
       >
         <Table>
-          <TableHeader className="bg-muted/50 backdrop-blur-xs sticky top-0 z-10">
+          <TableHeader className="bg-muted/90 sticky top-0 z-10">
             <TableRow className="border-border/60 hover:bg-transparent">
               <TableHead className="font-semibold text-foreground min-w-[160px]">Timestamp</TableHead>
               <TableHead className="font-semibold text-foreground min-w-[100px]">Type</TableHead>

@@ -394,7 +394,7 @@ export function Logs() {
 
       {/* Modern Telemetry Banner */}
       <div className="grid gap-3 sm:grid-cols-2 shrink-0">
-        <div className="rounded-xl border border-border/70 bg-card/60 backdrop-blur-sm p-4 space-y-2">
+        <div className="rounded-xl border border-border/70 bg-card p-4 space-y-2">
           <div className="flex items-center justify-between text-xs text-muted-foreground font-medium">
             <span>Daemon Logging Pipeline</span>
             <span className="font-mono text-foreground font-bold">{dockerState}</span>
@@ -407,7 +407,7 @@ export function Logs() {
             >
               <span
                 className={`w-1.5 h-1.5 rounded-full ${
-                  dockerState === "Running" ? "bg-emerald-500 animate-pulse" : "bg-destructive"
+                  dockerState === "Running" ? "bg-emerald-500" : "bg-destructive"
                 }`}
               />
               {dockerState === "Running" ? "Daemon Online" : "Daemon Disconnected"}
@@ -417,7 +417,7 @@ export function Logs() {
           </div>
         </div>
 
-        <div className="rounded-xl border border-border/70 bg-card/60 backdrop-blur-sm p-4 space-y-2">
+        <div className="rounded-xl border border-border/70 bg-card p-4 space-y-2">
           <div className="flex items-center justify-between text-xs text-muted-foreground font-medium">
             <span>Log Telemetry Sources</span>
             <span className="font-mono text-foreground font-bold">
@@ -433,7 +433,7 @@ export function Logs() {
       {/* Split View Explorer */}
       <div className="flex flex-1 gap-4 min-h-0 overflow-hidden">
         {/* Left Sidebar: Container List */}
-        <div className="w-1/3 md:w-1/4 rounded-xl border border-border/80 bg-card/60 backdrop-blur-sm flex flex-col min-h-0 overflow-hidden shadow-xs">
+        <div className="w-1/3 md:w-1/4 rounded-xl border border-border/80 bg-card flex flex-col min-h-0 overflow-hidden shadow-xs">
           <div className="p-3 border-b border-border/50 bg-muted/30 font-semibold text-xs text-muted-foreground uppercase tracking-wider flex items-center justify-between shrink-0">
             <span>Containers</span>
             <span className="font-mono">{containers.length}</span>
@@ -471,12 +471,12 @@ export function Logs() {
         {/* Right Side: Log Console Viewer */}
         <div className="flex-1 min-w-0 rounded-xl border border-border/80 bg-zinc-950 flex flex-col min-h-0 overflow-hidden relative shadow-sm">
           {/* Header Toolbar */}
-          <div className="flex flex-wrap items-center justify-between p-3 border-b border-border/10 bg-zinc-900/60 backdrop-blur-xs gap-2 shrink-0">
+          <div className="flex flex-wrap items-center justify-between p-3 border-b border-border/10 bg-zinc-900/90 gap-2 shrink-0">
             <div className="flex items-center gap-2 text-xs font-mono text-neutral-200 min-w-0 truncate">
               <span
                 className={`h-2 w-2 rounded-full inline-block shrink-0 ${
                   isLive && isSelectedRunning
-                    ? "bg-emerald-500 animate-pulse"
+                    ? "bg-emerald-500"
                     : isLive
                       ? "bg-amber-500"
                       : "bg-zinc-500"

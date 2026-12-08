@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { ArrowDownIcon, PlayIcon } from "@phosphor-icons/react";
 import { useStore } from "@/store/useStore";
@@ -41,13 +41,17 @@ export function Images() {
     return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + " " + sizes[i];
   };
 
-  const filteredImages = images.filter((img) => {
-    if (!searchQuery) return true;
-    const query = searchQuery.toLowerCase();
-    const matchesTag = img.RepoTags?.some((tag) => tag.toLowerCase().includes(query));
-    const matchesId = img.Id?.toLowerCase().includes(query);
-    return Boolean(matchesTag || matchesId);
-  });
+  const filteredImages = useMemo(
+    () =>
+      images.filter((img) => {
+        if (!searchQuery) return true;
+        const query = searchQuery.toLowerCase();
+        const matchesTag = img.RepoTags?.some((tag) => tag.toLowerCase().includes(query));
+        const matchesId = img.Id?.toLowerCase().includes(query);
+        return Boolean(matchesTag || matchesId);
+      }),
+    [images, searchQuery]
+  );
 
   const executeBulkDelete = async () => {
     if (selected.length === 0) return;
@@ -97,7 +101,7 @@ export function Images() {
 
       {/* Modern Telemetry Banner */}
       <div className="grid gap-3 sm:grid-cols-2">
-        <div className="rounded-xl border border-border/70 bg-card/60 backdrop-blur-sm p-4 space-y-2">
+        <div className="rounded-xl border border-border/70 bg-card p-4 space-y-2">
           <div className="flex items-center justify-between text-xs text-muted-foreground font-medium">
             <span>Local Image Cache</span>
             <span className="font-mono text-foreground font-bold">{images.length} Image(s)</span>
@@ -119,7 +123,7 @@ export function Images() {
           </div>
         </div>
 
-        <div className="rounded-xl border border-border/70 bg-card/60 backdrop-blur-sm p-4 space-y-2">
+        <div className="rounded-xl border border-border/70 bg-card p-4 space-y-2">
           <div className="flex items-center justify-between text-xs text-muted-foreground font-medium">
             <span>Disk Space Occupied</span>
             <span className="font-mono text-foreground font-bold">{formatBytes(totalSize)}</span>
