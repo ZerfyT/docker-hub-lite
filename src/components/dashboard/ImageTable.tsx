@@ -26,9 +26,18 @@ import { DataTablePagination } from "./DataTablePagination";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Badge } from "@/components/ui/badge";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import { ImageSummary } from "@/store/useStore";
 
 interface ImageTableProps {
@@ -101,39 +110,41 @@ export const ImageTable = memo(function ImageTable({ images, onRefresh, selected
       tabIndex={0}
       role="region"
       aria-label="Images list"
-      className="rounded-xl border border-border/80 bg-card shadow-xs overflow-x-auto text-sm focus-visible:ring-1 focus-visible:ring-primary focus-visible:outline-none"
+      className="rounded-lg border border-border bg-card overflow-x-auto text-xs focus-visible:ring-1 focus-visible:ring-primary focus-visible:outline-none"
     >
       <Table>
-        <TableHeader className="bg-muted/90 sticky top-0 z-10">
-          <TableRow className="border-border/60 hover:bg-transparent">
-            <TableHead className="w-[44px] text-center pl-4">
+        <TableHeader className="bg-muted/60 sticky top-0 z-10">
+          <TableRow className="border-border hover:bg-transparent">
+            <TableHead className="w-[40px] text-center pl-3">
               <Checkbox
                 checked={allSelected ? true : someSelected ? "indeterminate" : false}
                 onCheckedChange={toggleAll}
                 aria-label="Select all images"
               />
             </TableHead>
-            <TableHead className="font-semibold text-foreground min-w-[200px]">Repository & Tag</TableHead>
-            <TableHead className="font-semibold text-foreground min-w-[120px]">Image ID</TableHead>
-            <TableHead className="font-semibold text-foreground min-w-[120px]">In Use</TableHead>
-            <TableHead className="font-semibold text-foreground min-w-[100px]">Created</TableHead>
-            <TableHead className="font-semibold text-foreground min-w-[100px]">Disk Size</TableHead>
-            <TableHead className="text-right font-semibold text-foreground pr-4 min-w-[120px]">Actions</TableHead>
+            <TableHead className="min-w-[200px]">Repository & Tag</TableHead>
+            <TableHead className="min-w-[120px]">Image ID</TableHead>
+            <TableHead className="min-w-[120px]">In Use</TableHead>
+            <TableHead className="min-w-[100px]">Created</TableHead>
+            <TableHead className="min-w-[100px]">Disk Size</TableHead>
+            <TableHead className="text-right pr-3 min-w-[110px]">Actions</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {images.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={7} className="py-12 text-center">
-                <div className="flex flex-col items-center justify-center gap-2 max-w-sm mx-auto">
-                  <div className="h-10 w-10 rounded-full bg-muted flex items-center justify-center text-muted-foreground border border-border/60">
-                    <HashIcon className="h-5 w-5" />
-                  </div>
-                  <p className="text-sm font-semibold text-foreground">No Docker images found</p>
-                  <p className="text-xs text-muted-foreground">
-                    Pull an image from Docker Hub or build an image locally.
-                  </p>
-                </div>
+            <TableRow className="hover:bg-transparent">
+              <TableCell colSpan={7} className="py-10">
+                <Empty className="border-0 p-4">
+                  <EmptyHeader>
+                    <EmptyMedia variant="icon">
+                      <HashIcon />
+                    </EmptyMedia>
+                    <EmptyTitle>No Docker images found</EmptyTitle>
+                    <EmptyDescription>
+                      Pull an image from Docker Hub or build an image locally.
+                    </EmptyDescription>
+                  </EmptyHeader>
+                </Empty>
               </TableCell>
             </TableRow>
           ) : (
@@ -147,12 +158,12 @@ export const ImageTable = memo(function ImageTable({ images, onRefresh, selected
               return (
                 <TableRow
                   key={img.Id}
-                  className={`hover:bg-muted/40 transition-colors group cursor-pointer border-border/50 ${
+                  className={`group cursor-pointer border-border/60 ${
                     isSelected ? "bg-primary/8 hover:bg-primary/12" : ""
                   }`}
                   onClick={(e) => toggleSelection(e, img.Id)}
                 >
-                  <TableCell className="pl-4" onClick={(e) => toggleSelection(e, img.Id)}>
+                  <TableCell className="pl-3" onClick={(e) => toggleSelection(e, img.Id)}>
                     <Checkbox checked={isSelected} className="pointer-events-none" />
                   </TableCell>
                   <TableCell className="font-medium">
@@ -162,19 +173,19 @@ export const ImageTable = memo(function ImageTable({ images, onRefresh, selected
                           {repo}
                         </span>
                         {tag && (
-                          <span className="text-[11px] font-mono px-1.5 py-0.2 rounded bg-primary/10 text-primary border border-primary/20">
+                          <Badge variant="info" className="font-mono">
                             {tag}
-                          </span>
+                          </Badge>
                         )}
                       </div>
                       {img.RepoTags && img.RepoTags.length > 1 && (
-                        <span className="text-[10px] text-muted-foreground">
+                        <span className="text-[10px] text-muted-foreground tabular-nums">
                           +{img.RepoTags.length - 1} more tag(s)
                         </span>
                       )}
                     </div>
                   </TableCell>
-                  <TableCell className="text-muted-foreground font-mono text-xs">
+                  <TableCell className="text-muted-foreground font-mono text-xs tabular-nums">
                     <span
                       className="cursor-pointer hover:text-primary transition-colors hover:underline"
                       onClick={(e) => {
@@ -188,66 +199,67 @@ export const ImageTable = memo(function ImageTable({ images, onRefresh, selected
                   </TableCell>
                   <TableCell>
                     {img.Containers > 0 ? (
-                      <span className="inline-flex items-center gap-1 text-xs text-emerald-500 font-medium">
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                      <Badge variant="success" className="tabular-nums">
                         {img.Containers} active
-                      </span>
+                      </Badge>
                     ) : (
-                      <span className="text-xs text-muted-foreground/60">
+                      <span className="text-xs text-muted-foreground">
                         Unused
                       </span>
                     )}
                   </TableCell>
-                  <TableCell className="text-muted-foreground">
+                  <TableCell className="text-muted-foreground tabular-nums">
                     {createdDate}
                   </TableCell>
-                  <TableCell className="text-muted-foreground">
+                  <TableCell className="text-muted-foreground font-mono tabular-nums">
                     {formatSize(img.Size)}
                   </TableCell>
-                  <TableCell className="text-right pr-4">
+                  <TableCell className="text-right pr-3">
                     <div className="flex justify-end gap-1" onClick={e => e.stopPropagation()}>
                       <Button
                         variant="ghost"
-                        size="icon"
-                        className="h-8 w-8 text-primary hover:text-primary hover:bg-primary/10"
+                        size="icon-sm"
+                        className="text-primary hover:text-primary hover:bg-primary/10"
                         title="Run container with options"
                         onClick={() => onRunImage?.(img.RepoTags?.[0] && !img.RepoTags[0].includes("<none>") ? img.RepoTags[0] : img.Id)}
                       >
-                        <PlayIcon className="h-4 w-4 fill-current" />
+                        <PlayIcon weight="fill" />
                       </Button>
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground">
-                            <DotsThreeVertical className="h-5 w-5" />
+                          <Button variant="ghost" size="icon-sm" className="text-muted-foreground">
+                            <DotsThreeVertical />
                           </Button>
                         </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-56">
-                          <DropdownMenuItem onClick={() => onRunImage?.(img.RepoTags?.[0] && !img.RepoTags[0].includes("<none>") ? img.RepoTags[0] : img.Id)}>
-                            <PlayIcon className="mr-2 h-4 w-4" /> Run with Options...
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onClick={async () => {
-                            try {
-                              await invoke("quick_run_image", { id: img.Id });
-                              toast.success("Container launched successfully");
-                              onRefresh();
-                            } catch (e) {
-                              toast.error(`Failed to quick run: ${e}`);
-                            }
-                          }}>
-                            <PlayIcon className="mr-2 h-4 w-4 text-muted-foreground" /> Quick Run (headless)
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => copyId(img.Id)}>
-                            <CopyIcon className="mr-2 h-4 w-4" /> Copy ID
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onClick={async () => {
-                            await navigator.clipboard.writeText(img.Id);
-                            toast.success("Full SHA256 digest copied!");
-                          }}>
-                            <HashIcon className="mr-2 h-4 w-4" /> Copy Full Digest
-                          </DropdownMenuItem>
-                          <DropdownMenuItem className="text-red-600 focus:text-red-600" onClick={() => setImageToDelete(img.Id)}>
-                            <TrashIcon className="mr-2 h-4 w-4" /> Delete image
-                          </DropdownMenuItem>
+                        <DropdownMenuContent align="end" className="w-52">
+                          <DropdownMenuGroup>
+                            <DropdownMenuItem onClick={() => onRunImage?.(img.RepoTags?.[0] && !img.RepoTags[0].includes("<none>") ? img.RepoTags[0] : img.Id)}>
+                              <PlayIcon /> Run with Options...
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={async () => {
+                              try {
+                                await invoke("quick_run_image", { id: img.Id });
+                                toast.success("Container launched successfully");
+                                onRefresh();
+                              } catch (e) {
+                                toast.error(`Failed to quick run: ${e}`);
+                              }
+                            }}>
+                              <PlayIcon /> Quick Run (headless)
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => copyId(img.Id)}>
+                              <CopyIcon /> Copy ID
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={async () => {
+                              await navigator.clipboard.writeText(img.Id);
+                              toast.success("Full SHA256 digest copied!");
+                            }}>
+                              <HashIcon /> Copy Full Digest
+                            </DropdownMenuItem>
+                            <DropdownMenuItem variant="destructive" onClick={() => setImageToDelete(img.Id)}>
+                              <TrashIcon /> Delete image
+                            </DropdownMenuItem>
+                          </DropdownMenuGroup>
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </div>

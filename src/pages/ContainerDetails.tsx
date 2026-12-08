@@ -2,6 +2,8 @@ import { useState, useEffect } from "react";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { invoke } from "@tauri-apps/api/core";
 import { Button } from "@/components/ui/button";
+import { StatusBadge } from "@/components/ui/status-badge";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
 import {
   AlertDialog,
@@ -111,52 +113,31 @@ export function ContainerDetails() {
   ];
 
   return (
-    <div className="flex flex-col h-[calc(100vh-9.5rem)] min-h-[460px] space-y-4">
-      {/* Elevated Header Card */}
-      <div className="shrink-0 flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl border border-border/80 bg-card shadow-xs">
+    <div className="flex flex-col h-[calc(100vh-8.5rem)] min-h-[460px] gap-4">
+      <div className="shrink-0 flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-lg border border-border bg-card">
         <div className="flex items-center gap-3">
           <Button
             variant="ghost"
-            size="icon"
+            size="icon-sm"
             onClick={() => navigate("/containers")}
-            className="h-9 w-9 rounded-lg hover:bg-muted"
             title="Back to containers"
           >
-            <CaretLeftIcon className="h-5 w-5" />
+            <CaretLeftIcon />
           </Button>
 
-          <div className="p-2.5 rounded-xl bg-primary/10 text-primary border border-primary/20 shadow-xs">
-            <CubeIcon className="h-6 w-6" weight="fill" />
+          <div className="size-9 rounded-lg bg-primary/10 text-primary border border-primary/20 flex items-center justify-center shrink-0">
+            <CubeIcon className="size-5" weight="duotone" />
           </div>
 
-          <div className="space-y-1">
+          <div className="flex flex-col gap-0.5">
             <div className="flex items-center gap-2">
-              <h2 className="text-lg font-bold tracking-tight text-foreground">
+              <h2 className="text-base font-semibold tracking-tight text-foreground">
                 {name}
               </h2>
-              <span
-                className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium border ${
-                  isRunning
-                    ? "bg-emerald-500/10 text-emerald-500 border-emerald-500/20"
-                    : isPaused
-                    ? "bg-amber-500/10 text-amber-500 border-amber-500/20"
-                    : "bg-zinc-500/10 text-zinc-400 border-zinc-500/20"
-                }`}
-              >
-                <span
-                  className={`w-1.5 h-1.5 rounded-full ${
-                    isRunning
-                      ? "bg-emerald-500"
-                      : isPaused
-                      ? "bg-amber-500"
-                      : "bg-zinc-400"
-                  }`}
-                />
-                <span className="capitalize">{isRunning ? "Running" : isPaused ? "Paused" : "Exited"}</span>
-              </span>
+              <StatusBadge status={isRunning ? "running" : isPaused ? "paused" : "exited"} />
             </div>
 
-            <div className="flex items-center gap-2 text-xs font-mono text-muted-foreground">
+            <div className="flex items-center gap-2 text-xs font-mono text-muted-foreground tabular-nums">
               <button
                 type="button"
                 onClick={() => {
@@ -167,38 +148,37 @@ export function ContainerDetails() {
                 title="Copy container ID"
               >
                 <span>{shortId}</span>
-                <CopyIcon className="w-3 h-3 opacity-60" />
+                <CopyIcon className="size-3 opacity-60" />
               </button>
               <span>•</span>
-              <span className="bg-muted/70 px-1.5 py-0.2 rounded border border-border/50 text-[11px] truncate max-w-[200px]">
+              <span className="bg-muted px-1.5 py-0.5 rounded border border-border text-[11px] truncate max-w-[200px]">
                 {image}
               </span>
             </div>
           </div>
         </div>
 
-        {/* Action Controls Toolbar */}
-        <div className="flex items-center gap-1.5 bg-muted/40 p-1 rounded-xl border border-border/60 self-start sm:self-auto">
+        <div className="flex items-center gap-1 bg-muted/50 p-1 rounded-lg border border-border self-start sm:self-auto">
           {isRunning ? (
             <Button
               size="sm"
               variant="ghost"
-              className="h-8 px-2.5 text-xs text-muted-foreground hover:text-destructive hover:bg-destructive/10 gap-1.5"
+              className="h-7 px-2 text-xs text-muted-foreground hover:text-destructive hover:bg-destructive/10"
               onClick={() => runAction("stop_container")}
               title="Stop container"
             >
-              <SquareIcon className="h-3.5 w-3.5 fill-current" />
+              <SquareIcon data-icon="inline-start" weight="fill" />
               <span className="hidden sm:inline">Stop</span>
             </Button>
           ) : (
             <Button
               size="sm"
               variant="ghost"
-              className="h-8 px-2.5 text-xs text-emerald-500 hover:text-emerald-400 hover:bg-emerald-500/10 gap-1.5"
+              className="h-7 px-2 text-xs text-success hover:text-success hover:bg-success/10"
               onClick={() => runAction("start_container")}
               title="Start container"
             >
-              <PlayIcon className="h-3.5 w-3.5 fill-current" />
+              <PlayIcon data-icon="inline-start" weight="fill" />
               <span className="hidden sm:inline">Start</span>
             </Button>
           )}
@@ -207,11 +187,11 @@ export function ContainerDetails() {
             <Button
               size="sm"
               variant="ghost"
-              className="h-8 px-2.5 text-xs text-muted-foreground hover:text-foreground hover:bg-muted gap-1.5"
+              className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground"
               onClick={() => runAction("pause_container")}
               title="Pause container"
             >
-              <PauseIcon className="h-3.5 w-3.5 fill-current" />
+              <PauseIcon data-icon="inline-start" weight="fill" />
               <span className="hidden sm:inline">Pause</span>
             </Button>
           )}
@@ -220,11 +200,11 @@ export function ContainerDetails() {
             <Button
               size="sm"
               variant="ghost"
-              className="h-8 px-2.5 text-xs text-muted-foreground hover:text-foreground hover:bg-muted gap-1.5"
+              className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground"
               onClick={() => runAction("unpause_container")}
               title="Unpause container"
             >
-              <PlayIcon className="h-3.5 w-3.5 fill-current" />
+              <PlayIcon data-icon="inline-start" weight="fill" />
               <span className="hidden sm:inline">Resume</span>
             </Button>
           )}
@@ -232,11 +212,11 @@ export function ContainerDetails() {
           <Button
             size="sm"
             variant="ghost"
-            className="h-8 px-2.5 text-xs text-muted-foreground hover:text-foreground hover:bg-muted gap-1.5"
+            className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground"
             onClick={() => runAction("restart_container")}
             title="Restart container"
           >
-            <ArrowClockwiseIcon className="h-3.5 w-3.5" />
+            <ArrowClockwiseIcon data-icon="inline-start" />
             <span className="hidden sm:inline">Restart</span>
           </Button>
 
@@ -244,7 +224,7 @@ export function ContainerDetails() {
             <Button
               size="sm"
               variant="ghost"
-              className="h-8 px-2.5 text-xs text-muted-foreground hover:text-foreground hover:bg-muted gap-1.5"
+              className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground"
               onClick={async () => {
                 try {
                   await invoke("open_container_terminal", { id });
@@ -255,62 +235,51 @@ export function ContainerDetails() {
               }}
               title="Open host shell connected to container"
             >
-              <TerminalWindowIcon className="h-3.5 w-3.5" />
+              <TerminalWindowIcon data-icon="inline-start" />
               <span className="hidden sm:inline">Terminal</span>
             </Button>
           )}
 
           <Button
-            size="sm"
+            size="icon-sm"
             variant="ghost"
-            className="h-8 px-2 text-xs text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+            className="h-7 w-7 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
             onClick={() => setShowDeleteDialog(true)}
             title="Delete container"
           >
-            <TrashIcon className="h-3.5 w-3.5" />
+            <TrashIcon />
           </Button>
         </div>
       </div>
 
-      {/* Tabs Navigation */}
-      <div className="shrink-0 flex items-center gap-1.5 p-1 bg-muted/60 rounded-xl border border-border/70 overflow-x-auto max-w-full">
-        {tabs.map((tab) => {
-          const isActive = defaultTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setSearchParams({ tab: tab.id })}
-              className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition-all whitespace-nowrap ${
-                isActive
-                  ? "bg-background text-foreground shadow-xs border border-border/60 font-semibold"
-                  : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
-              }`}
-            >
-              <tab.icon
-                className={`h-3.5 w-3.5 ${isActive ? "text-primary" : "text-muted-foreground"}`}
-                weight={isActive ? "fill" : "regular"}
-              />
+      <Tabs
+        value={defaultTab}
+        onValueChange={(value) => setSearchParams({ tab: value })}
+        className="flex-1 min-h-0 flex flex-col gap-3"
+      >
+        <TabsList className="shrink-0 w-full justify-start overflow-x-auto">
+          {tabs.map((tab) => (
+            <TabsTrigger key={tab.id} value={tab.id} className="gap-1.5 text-xs">
+              <tab.icon className="size-3.5" weight={defaultTab === tab.id ? "fill" : "regular"} />
               <span>{tab.label}</span>
-            </button>
-          );
-        })}
-      </div>
+            </TabsTrigger>
+          ))}
+        </TabsList>
 
-      {/* Tab Panels */}
-      <div className="flex-1 min-h-0 overflow-hidden rounded-xl border border-border/80">
-        {defaultTab === "logs" && <LogsTab containerId={id!} containerName={name} />}
-        {defaultTab === "env" && <EnvTab envList={inspectData?.Config?.Env || []} />}
-        {defaultTab === "stats" && <StatsTab containerId={id!} isRunning={isRunning} />}
-        {defaultTab === "files" && <FilesTab containerId={id!} isRunning={isRunning} />}
-        {defaultTab === "exec" && <ExecTab containerId={id!} isRunning={isRunning} />}
-        {defaultTab === "binds" && <BindMountsTab mounts={inspectData?.Mounts || []} />}
-        {defaultTab === "inspect" && <InspectTab inspectData={inspectData} containerName={name} />}
-      </div>
+        <div className="flex-1 min-h-0 overflow-hidden rounded-lg border border-border bg-card">
+          {defaultTab === "logs" && <LogsTab containerId={id!} containerName={name} />}
+          {defaultTab === "env" && <EnvTab envList={inspectData?.Config?.Env || []} />}
+          {defaultTab === "stats" && <StatsTab containerId={id!} isRunning={isRunning} />}
+          {defaultTab === "files" && <FilesTab containerId={id!} isRunning={isRunning} />}
+          {defaultTab === "exec" && <ExecTab containerId={id!} isRunning={isRunning} />}
+          {defaultTab === "binds" && <BindMountsTab mounts={inspectData?.Mounts || []} />}
+          {defaultTab === "inspect" && <InspectTab inspectData={inspectData} containerName={name} />}
+        </div>
+      </Tabs>
 
       {/* Delete Confirmation Dialog */}
       <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
-        <AlertDialogContent className="rounded-xl border border-border shadow-xl">
+        <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Delete Container {name}?</AlertDialogTitle>
             <AlertDialogDescription>

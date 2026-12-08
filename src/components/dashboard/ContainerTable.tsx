@@ -38,10 +38,19 @@ import { invoke } from "@tauri-apps/api/core";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { StatusBadge } from "@/components/ui/status-badge";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import { useNavigate } from "react-router-dom";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DataTablePagination } from "./DataTablePagination";
@@ -159,40 +168,42 @@ export const ContainerTable = memo(function ContainerTable({ containers, onRefre
       tabIndex={0}
       role="region"
       aria-label="Containers list"
-      className="rounded-xl border border-border/80 bg-card shadow-xs overflow-x-auto text-sm focus-visible:ring-1 focus-visible:ring-primary focus-visible:outline-none"
+      className="rounded-lg border border-border bg-card overflow-x-auto text-xs focus-visible:ring-1 focus-visible:ring-primary focus-visible:outline-none"
     >
       <Table>
-        <TableHeader className="bg-muted/90 sticky top-0 z-10">
-          <TableRow className="border-border/60 hover:bg-transparent">
-            <TableHead className="w-[44px] text-center pl-4">
+        <TableHeader className="bg-muted/60 sticky top-0 z-10">
+          <TableRow className="border-border hover:bg-transparent">
+            <TableHead className="w-[40px] text-center pl-3">
               <Checkbox
                 checked={allSelected ? true : someSelected ? "indeterminate" : false}
                 onCheckedChange={toggleAll}
                 aria-label="Select all containers"
               />
             </TableHead>
-            <TableHead className="font-semibold text-foreground min-w-[180px]">Name & ID</TableHead>
-            <TableHead className="font-semibold text-foreground min-w-[120px]">IP Address</TableHead>
-            <TableHead className="font-semibold text-foreground min-w-[160px]">Image</TableHead>
-            <TableHead className="font-semibold text-foreground min-w-[120px]">Ports</TableHead>
-            <TableHead className="font-semibold text-foreground min-w-[100px]">Created</TableHead>
-            <TableHead className="font-semibold text-foreground min-w-[140px]">Status</TableHead>
-            <TableHead className="text-right font-semibold text-foreground pr-4 min-w-[140px]">Actions</TableHead>
+            <TableHead className="min-w-[170px]">Name & ID</TableHead>
+            <TableHead className="min-w-[110px]">IP Address</TableHead>
+            <TableHead className="min-w-[150px]">Image</TableHead>
+            <TableHead className="min-w-[110px]">Ports</TableHead>
+            <TableHead className="min-w-[90px]">Created</TableHead>
+            <TableHead className="min-w-[120px]">Status</TableHead>
+            <TableHead className="text-right pr-3 min-w-[110px]">Actions</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {containers.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={8} className="py-12 text-center">
-                <div className="flex flex-col items-center justify-center gap-2 max-w-sm mx-auto">
-                  <div className="h-10 w-10 rounded-full bg-muted flex items-center justify-center text-muted-foreground border border-border/60">
-                    <CubeIcon className="h-5 w-5" />
-                  </div>
-                  <p className="text-sm font-semibold text-foreground">No containers found</p>
-                  <p className="text-xs text-muted-foreground">
-                    Launch a new container or deploy a ready-made stack from Dev Starters.
-                  </p>
-                </div>
+            <TableRow className="hover:bg-transparent">
+              <TableCell colSpan={8} className="py-10">
+                <Empty className="border-0 p-4">
+                  <EmptyHeader>
+                    <EmptyMedia variant="icon">
+                      <CubeIcon />
+                    </EmptyMedia>
+                    <EmptyTitle>No containers found</EmptyTitle>
+                    <EmptyDescription>
+                      Launch a new container or deploy a ready-made stack from Dev Starters.
+                    </EmptyDescription>
+                  </EmptyHeader>
+                </Empty>
               </TableCell>
             </TableRow>
           ) : (
@@ -210,28 +221,25 @@ export const ContainerTable = memo(function ContainerTable({ containers, onRefre
               return (
                 <TableRow
                   key={c.Id}
-                  className={`hover:bg-muted/40 transition-colors group cursor-pointer border-border/50 ${
+                  className={`group cursor-pointer border-border/60 ${
                     isSelected ? "bg-primary/8 hover:bg-primary/12" : ""
                   }`}
                   onClick={() => navigate(`/containers/${c.Id}`)}
                 >
-                    <TableCell className="pl-4" onClick={(e) => toggleSelection(e, c.Id)}>
+                    <TableCell className="pl-3" onClick={(e) => toggleSelection(e, c.Id)}>
                       <Checkbox checked={isSelected} className="pointer-events-none" />
                     </TableCell>
                     <TableCell className="font-medium">
                       <div className="flex flex-col gap-0.5">
-                        <div className="flex items-center gap-2">
-                          <span className={`w-2 h-2 rounded-full shrink-0 ${isRunning ? 'bg-emerald-500 shadow-xs' : isPaused ? 'bg-amber-500' : 'bg-zinc-500'}`}></span>
-                          <span className="font-semibold text-foreground truncate max-w-[160px] group-hover:text-primary transition-colors">
-                            {c.Names[0]?.replace("/", "") || "Unnamed"}
-                          </span>
-                        </div>
-                        <span className="text-[11px] font-mono text-muted-foreground ml-4">
+                        <span className="font-semibold text-foreground truncate max-w-[160px] group-hover:text-primary transition-colors">
+                          {c.Names[0]?.replace("/", "") || "Unnamed"}
+                        </span>
+                        <span className="text-[11px] font-mono tabular-nums text-muted-foreground">
                           {shortId}
                         </span>
                       </div>
                     </TableCell>
-                    <TableCell className="text-muted-foreground font-mono text-xs">
+                    <TableCell className="text-muted-foreground font-mono text-xs tabular-nums">
                       {ip !== "-" ? (
                         <span
                           className="cursor-pointer hover:text-primary transition-colors hover:underline"
@@ -249,7 +257,7 @@ export const ContainerTable = memo(function ContainerTable({ containers, onRefre
                       )}
                     </TableCell>
                     <TableCell className="text-muted-foreground font-mono text-xs truncate max-w-[160px]" title={c.Image}>
-                      <span className="bg-muted/60 px-1.5 py-0.5 rounded border border-border/50">
+                      <span className="bg-muted/60 px-1.5 py-0.5 rounded border border-border/60">
                         {c.Image}
                       </span>
                     </TableCell>
@@ -264,15 +272,15 @@ export const ContainerTable = memo(function ContainerTable({ containers, onRefre
                                 e.stopPropagation();
                                 openInBrowser(c);
                               }}
-                              className="text-[11px] font-mono px-1.5 py-0.2 rounded bg-primary/10 text-primary border border-primary/20 hover:bg-primary/20 transition-colors flex items-center gap-1"
+                              className="text-[11px] font-mono tabular-nums px-1.5 py-0.5 rounded bg-primary/10 text-primary border border-primary/20 hover:bg-primary/15 transition-colors inline-flex items-center gap-1"
                               title="Open mapped port in browser"
                             >
                               <span>{p.PublicPort}</span>
-                              <Browsers className="w-2.5 h-2.5 opacity-70" />
+                              <Browsers className="size-3 opacity-75" />
                             </button>
                           ))}
                           {c.Ports.every(p => !p.PublicPort) && (
-                            <span className="text-xs text-muted-foreground font-mono">
+                            <span className="text-xs text-muted-foreground font-mono tabular-nums">
                               {c.Ports[0].PrivatePort}
                             </span>
                           )}
@@ -281,105 +289,90 @@ export const ContainerTable = memo(function ContainerTable({ containers, onRefre
                         <span className="text-muted-foreground/50 text-xs">-</span>
                       )}
                     </TableCell>
-                    <TableCell className="text-muted-foreground text-xs whitespace-nowrap">
+                    <TableCell className="text-muted-foreground text-xs whitespace-nowrap tabular-nums">
                       {createdDate}
                     </TableCell>
                     <TableCell>
-                      <div className="flex items-center gap-1.5">
-                        <span
-                          className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium border ${
-                            isRunning
-                              ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20"
-                              : isPaused
-                              ? "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20"
-                              : "bg-zinc-500/10 text-zinc-500 dark:text-zinc-400 border-zinc-500/20"
-                          }`}
-                        >
-                          <span
-                            className={`w-1.5 h-1.5 rounded-full ${
-                              isRunning
-                                ? "bg-emerald-500"
-                                : isPaused
-                                ? "bg-amber-500"
-                                : "bg-zinc-400"
-                            }`}
-                          />
-                          <span className="capitalize">{c.State}</span>
-                        </span>
-                      </div>
+                      <StatusBadge status={c.State} />
                     </TableCell>
-                    <TableCell className="text-right pr-4">
+                    <TableCell className="text-right pr-3">
                       <div className="flex justify-end gap-1" onClick={e => e.stopPropagation()}>
                         {isRunning ? (
                           <Button
                             variant="ghost"
-                            size="icon"
-                            className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                            size="icon-sm"
+                            className="text-muted-foreground hover:text-destructive"
                             onClick={() => runAction("stop_container", c.Id)}
                             title="Stop"
                           >
-                            <SquareIcon className="h-4 w-4 fill-current" />
+                            <SquareIcon weight="fill" />
                           </Button>
                         ) : (
                           <Button
                             variant="ghost"
-                            size="icon"
-                            className="h-8 w-8 text-primary hover:text-primary/80"
+                            size="icon-sm"
+                            className="text-primary hover:text-primary"
                             onClick={() => runAction("start_container", c.Id)}
                             title="Start"
                           >
-                            <PlayIcon className="h-4 w-4 fill-current" />
+                            <PlayIcon weight="fill" />
                           </Button>
                         )}
 
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground">
-                              <DotsThreeVertical className="h-5 w-5" />
+                            <Button variant="ghost" size="icon-sm" className="text-muted-foreground">
+                              <DotsThreeVertical />
                             </Button>
                           </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end" className="w-56">
-                            <DropdownMenuItem onClick={() => navigate(`/containers/${c.Id}`)}>
-                              <InfoIcon className="mr-2 h-4 w-4" /> View details
-                            </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => copyDockerRun(c.Id)}>
-                              <CopyIcon className="mr-2 h-4 w-4" /> Copy docker run
-                            </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => handleTerminal(c.Id)}>
-                              <TerminalIcon className="mr-2 h-4 w-4" /> Open in terminal
-                            </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => runAction("commit_container", c.Id)}>
-                              <Files className="mr-2 h-4 w-4" /> Commit as Image
-                            </DropdownMenuItem>
+                          <DropdownMenuContent align="end" className="w-52">
+                            <DropdownMenuGroup>
+                              <DropdownMenuItem onClick={() => navigate(`/containers/${c.Id}`)}>
+                                <InfoIcon /> View details
+                              </DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => copyDockerRun(c.Id)}>
+                                <CopyIcon /> Copy docker run
+                              </DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => handleTerminal(c.Id)}>
+                                <TerminalIcon /> Open in terminal
+                              </DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => runAction("commit_container", c.Id)}>
+                                <Files /> Commit as Image
+                              </DropdownMenuItem>
+                            </DropdownMenuGroup>
                             <DropdownMenuSeparator />
-                            <DropdownMenuItem onClick={() => navigate(`/containers/${c.Id}?tab=files`)}>
-                              <Files className="mr-2 h-4 w-4" /> View files
-                            </DropdownMenuItem>
-                            {isRunning && (
-                              <DropdownMenuItem onClick={() => runAction("pause_container", c.Id)}>
-                                <PauseIcon className="mr-2 h-4 w-4" /> Pause
+                            <DropdownMenuGroup>
+                              <DropdownMenuItem onClick={() => navigate(`/containers/${c.Id}?tab=files`)}>
+                                <Files /> View files
                               </DropdownMenuItem>
-                            )}
-                            {isPaused && (
-                              <DropdownMenuItem onClick={() => runAction("unpause_container", c.Id)}>
-                                <PlayIcon className="mr-2 h-4 w-4" /> Unpause
+                              {isRunning && (
+                                <DropdownMenuItem onClick={() => runAction("pause_container", c.Id)}>
+                                  <PauseIcon /> Pause
+                                </DropdownMenuItem>
+                              )}
+                              {isPaused && (
+                                <DropdownMenuItem onClick={() => runAction("unpause_container", c.Id)}>
+                                  <PlayIcon /> Unpause
+                                </DropdownMenuItem>
+                              )}
+                              <DropdownMenuItem onClick={() => runAction("restart_container", c.Id)}>
+                                <ArrowClockwiseIcon /> Restart
                               </DropdownMenuItem>
-                            )}
-                            <DropdownMenuItem onClick={() => runAction("restart_container", c.Id)}>
-                              <ArrowClockwiseIcon className="mr-2 h-4 w-4" /> Restart
-                            </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => openInBrowser(c)}>
-                              <Browsers className="mr-2 h-4 w-4" /> Open with browser
-                            </DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => openInBrowser(c)}>
+                                <Browsers /> Open with browser
+                              </DropdownMenuItem>
+                            </DropdownMenuGroup>
                             <DropdownMenuSeparator />
-                            {isRunning && (
-                              <DropdownMenuItem className="text-amber-600 focus:text-amber-600" onClick={() => runAction("kill_container", c.Id)}>
-                                <SquareIcon className="mr-2 h-4 w-4" /> Kill container (Force)
+                            <DropdownMenuGroup>
+                              {isRunning && (
+                                <DropdownMenuItem className="text-warning focus:text-warning" onClick={() => runAction("kill_container", c.Id)}>
+                                  <SquareIcon /> Kill container (Force)
+                                </DropdownMenuItem>
+                              )}
+                              <DropdownMenuItem variant="destructive" onClick={() => setContainerToDelete(c.Id)}>
+                                <TrashIcon /> Delete container
                               </DropdownMenuItem>
-                            )}
-                            <DropdownMenuItem className="text-red-600 focus:text-red-600" onClick={() => setContainerToDelete(c.Id)}>
-                              <TrashIcon className="mr-2 h-4 w-4" /> Delete container
-                            </DropdownMenuItem>
+                            </DropdownMenuGroup>
                           </DropdownMenuContent>
                         </DropdownMenu>
                       </div>

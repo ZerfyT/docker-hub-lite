@@ -256,7 +256,7 @@ export function LightAreaChart({
 
       {hoveredRow && (
         <div
-          className="pointer-events-none absolute top-2 z-20 rounded-lg border border-border bg-popover px-2.5 py-2 shadow-lg text-xs space-y-1 font-mono"
+          className="pointer-events-none absolute top-2 z-20 rounded-lg border border-border bg-popover px-2.5 py-2 shadow-lg text-xs flex flex-col gap-1 font-mono"
           style={{
             left: tooltipLeftPct > 65 ? undefined : `calc(${Math.max(12, tooltipLeftPct)}% + 8px)`,
             right: tooltipLeftPct > 65 ? `calc(${100 - tooltipLeftPct}% + 8px)` : undefined,

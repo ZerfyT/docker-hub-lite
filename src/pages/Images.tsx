@@ -81,32 +81,31 @@ export function Images() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="flex flex-col gap-5">
+      <div className="flex items-center justify-between gap-3">
         <div>
-          <h2 className="text-2xl font-bold tracking-tight">Images</h2>
-          <p className="text-muted-foreground text-sm">Manage local Docker images and pull from registries.</p>
+          <h2 className="text-xl font-semibold tracking-tight text-foreground">Images</h2>
+          <p className="text-muted-foreground text-xs mt-0.5">Manage local Docker images and pull from registries.</p>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="outline" className="gap-2" onClick={() => setPullModalOpen(true)}>
-            <ArrowDownIcon className="h-4 w-4" />
+          <Button variant="outline" size="sm" onClick={() => setPullModalOpen(true)}>
+            <ArrowDownIcon data-icon="inline-start" />
             Pull Image
           </Button>
-          <Button className="gap-2" onClick={() => { setSelectedImageForRun(""); setRunModalOpen(true); }}>
-            <PlayIcon className="h-4 w-4 fill-current" />
+          <Button size="sm" onClick={() => { setSelectedImageForRun(""); setRunModalOpen(true); }}>
+            <PlayIcon data-icon="inline-start" weight="fill" />
             Run Container
           </Button>
         </div>
       </div>
 
-      {/* Modern Telemetry Banner */}
       <div className="grid gap-3 sm:grid-cols-2">
-        <div className="rounded-xl border border-border/70 bg-card p-4 space-y-2">
+        <div className="rounded-lg border border-border bg-card p-3.5 flex flex-col gap-1.5">
           <div className="flex items-center justify-between text-xs text-muted-foreground font-medium">
             <span>Local Image Cache</span>
-            <span className="font-mono text-foreground font-bold">{images.length} Image(s)</span>
+            <span className="font-mono tabular-nums text-foreground font-semibold">{images.length} Image(s)</span>
           </div>
-          <div className="flex items-center gap-3 text-xs font-mono">
+          <div className="flex items-center gap-2.5 text-xs font-mono tabular-nums">
             <span className="text-primary font-semibold">
               {images.filter(img => img.Containers > 0).length} In Use
             </span>
@@ -117,16 +116,16 @@ export function Images() {
             {danglingImagesCount > 0 && (
               <>
                 <span className="text-muted-foreground/40">•</span>
-                <span className="text-amber-500 font-semibold">{danglingImagesCount} Dangling</span>
+                <span className="text-warning font-semibold">{danglingImagesCount} Dangling</span>
               </>
             )}
           </div>
         </div>
 
-        <div className="rounded-xl border border-border/70 bg-card p-4 space-y-2">
+        <div className="rounded-lg border border-border bg-card p-3.5 flex flex-col gap-1.5">
           <div className="flex items-center justify-between text-xs text-muted-foreground font-medium">
             <span>Disk Space Occupied</span>
-            <span className="font-mono text-foreground font-bold">{formatBytes(totalSize)}</span>
+            <span className="font-mono tabular-nums text-foreground font-semibold">{formatBytes(totalSize)}</span>
           </div>
           <p className="text-xs text-muted-foreground">
             Cached container layers stored by Docker Engine

@@ -1,9 +1,16 @@
 import { useState, useEffect } from "react";
 import { useStore } from "@/store/useStore";
 import { Switch } from "@/components/ui/switch";
-import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Field, FieldContent, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Kbd } from "@/components/ui/kbd";
+import { Separator } from "@/components/ui/separator";
+import { Spinner } from "@/components/ui/spinner";
+import { StatusBadge } from "@/components/ui/status-badge";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import {
   GearIcon,
   MoonIcon,
@@ -24,7 +31,6 @@ import {
   SlidersHorizontalIcon,
   StackIcon,
   BookOpenIcon,
-  SpinnerGapIcon,
   CubeIcon,
   ShareNetworkIcon,
   TrashIcon,
@@ -45,10 +51,12 @@ import {
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 interface PruneConfirmation {
   target: "image" | "container" | "volume" | "builder" | "network" | "system";
@@ -224,119 +232,107 @@ export function AppSettings() {
   ] as const;
 
   return (
-    <div className="space-y-6 max-w-5xl">
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div className="flex flex-col gap-5 max-w-5xl">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2.5">
-            <SlidersHorizontalIcon className="h-6 w-6 text-primary" weight="fill" />
+          <h2 className="text-xl font-semibold tracking-tight text-foreground flex items-center gap-2">
+            <SlidersHorizontalIcon className="size-5 text-muted-foreground" weight="duotone" />
             Application & System Settings
           </h2>
-          <p className="text-sm text-muted-foreground mt-0.5">
-            Configure your Docker Lite workspace preferences, daemon integrations, resource management, and help resources.
+          <p className="text-xs text-muted-foreground mt-0.5">
+            Configure your Docker Lite workspace preferences, daemon integrations, resource management, and diagnostics.
           </p>
         </div>
 
         <div className="flex items-center gap-2">
-          <Badge
-            variant="outline"
-            className={`font-mono text-xs px-2.5 py-1 ${
-              dockerState === "Running"
-                ? "border-emerald-500/30 text-emerald-600 dark:text-emerald-400 bg-emerald-500/10"
-                : "border-destructive/30 text-destructive bg-destructive/10"
-            }`}
-          >
-            Engine: {dockerState || "Offline"}
-          </Badge>
-          <Badge variant="outline" className="font-mono text-xs px-2.5 py-1 border-border/70">
+          <StatusBadge status={dockerState === "Running" ? "Running" : "Disconnected"} />
+          <Badge variant="outline" className="font-mono text-xs tabular-nums">
             v0.2.2
           </Badge>
         </div>
       </div>
 
-      {/* Top Telemetry Strip */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <div className="p-3.5 rounded-xl border border-border/70 bg-card shadow-xs space-y-1">
-          <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
-            Engine Health
-          </span>
-          <div className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
-            <span
-              className={`w-2 h-2 rounded-full ${
-                dockerState === "Running" ? "bg-emerald-500" : "bg-red-500"
-              }`}
-            />
-            <span>{dockerState === "Running" ? "Active & Healthy" : "Disconnected"}</span>
-          </div>
-          <p className="text-[10px] font-mono text-muted-foreground truncate">
-            {systemInfo?.server_version ? `v${systemInfo.server_version}` : "Daemon unreachable"}
-          </p>
-        </div>
+        <Card>
+          <CardContent className="p-3.5 flex flex-col gap-1">
+            <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
+              Engine Health
+            </span>
+            <div className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
+              <span
+                className={`size-2 rounded-full ${
+                  dockerState === "Running" ? "bg-success" : "bg-destructive"
+                }`}
+              />
+              <span>{dockerState === "Running" ? "Active & Healthy" : "Disconnected"}</span>
+            </div>
+            <p className="text-[11px] font-mono text-muted-foreground truncate">
+              {systemInfo?.server_version ? `v${systemInfo.server_version}` : "Daemon unreachable"}
+            </p>
+          </CardContent>
+        </Card>
 
-        <div className="p-3.5 rounded-xl border border-border/70 bg-card shadow-xs space-y-1">
-          <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
-            Polling Frequency
-          </span>
-          <div className="text-sm font-semibold font-mono text-foreground">
-            {isPolling ? `${pollingInterval / 1000}s interval` : "Paused"}
-          </div>
-          <p className="text-[10px] text-muted-foreground truncate">
-            {isPolling ? "Dynamic telemetry enabled" : "Manual refresh only"}
-          </p>
-        </div>
+        <Card>
+          <CardContent className="p-3.5 flex flex-col gap-1">
+            <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
+              Polling Frequency
+            </span>
+            <div className="text-sm font-semibold font-mono tabular-nums text-foreground">
+              {isPolling ? `${pollingInterval / 1000}s interval` : "Paused"}
+            </div>
+            <p className="text-[11px] text-muted-foreground truncate">
+              {isPolling ? "Dynamic telemetry enabled" : "Manual refresh only"}
+            </p>
+          </CardContent>
+        </Card>
 
-        <div className="p-3.5 rounded-xl border border-border/70 bg-card shadow-xs space-y-1">
-          <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
-            Reclaimable Cache
-          </span>
-          <div className="text-sm font-semibold font-mono text-foreground truncate">
-            {formatBytes(totalReclaimable)}
-          </div>
-          <p className="text-[10px] text-muted-foreground truncate">Dangling images & volumes</p>
-        </div>
+        <Card>
+          <CardContent className="p-3.5 flex flex-col gap-1">
+            <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
+              Reclaimable Cache
+            </span>
+            <div className="text-sm font-semibold font-mono tabular-nums text-foreground truncate">
+              {formatBytes(totalReclaimable)}
+            </div>
+            <p className="text-[11px] text-muted-foreground truncate">Dangling images & volumes</p>
+          </CardContent>
+        </Card>
 
-        <div className="p-3.5 rounded-xl border border-border/70 bg-card shadow-xs space-y-1">
-          <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
-            Active Theme
-          </span>
-          <div className="text-sm font-semibold text-foreground capitalize flex items-center gap-1.5">
-            {mode === "dark" ? <MoonIcon className="h-4 w-4 text-primary" /> : <SunIcon className="h-4 w-4 text-amber-500" />}
-            <span>{mode} Mode</span>
-          </div>
-          <p className="text-[10px] text-muted-foreground truncate">Ergonomic OKLCH palette</p>
-        </div>
+        <Card>
+          <CardContent className="p-3.5 flex flex-col gap-1">
+            <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
+              Active Theme
+            </span>
+            <div className="text-sm font-semibold text-foreground capitalize flex items-center gap-1.5">
+              {mode === "dark" ? (
+                <MoonIcon className="size-4 text-info" weight="duotone" />
+              ) : (
+                <SunIcon className="size-4 text-warning" weight="duotone" />
+              )}
+              <span>{mode} Mode</span>
+            </div>
+            <p className="text-[11px] text-muted-foreground truncate">Minimal OKLCH palette</p>
+          </CardContent>
+        </Card>
       </div>
 
-      {/* Accessible Segmented Tab Bar */}
-      <div
-        role="tablist"
-        aria-label="Settings categories"
-        className="flex items-center gap-1.5 p-1 bg-muted/60 rounded-xl border border-border/70 overflow-x-auto max-w-full"
+      <Tabs
+        value={activeTab}
+        onValueChange={(v) => setActiveTab(v as typeof activeTab)}
+        className="w-full"
       >
-        {tabs.map((tab) => {
-          const isSelected = activeTab === tab.id;
-          const Icon = tab.icon;
-          return (
-            <button
-              key={tab.id}
-              role="tab"
-              type="button"
-              id={`tab-${tab.id}`}
-              aria-selected={isSelected}
-              aria-controls={`panel-${tab.id}`}
-              onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-medium whitespace-nowrap transition-all select-none ${
-                isSelected
-                  ? "bg-background text-foreground shadow-xs border border-border/60 font-semibold"
-                  : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
-              }`}
-            >
-              <Icon className={`h-4 w-4 ${isSelected ? "text-primary" : "text-muted-foreground"}`} weight={isSelected ? "fill" : "regular"} />
-              <span>{tab.label}</span>
-            </button>
-          );
-        })}
-      </div>
+        <TabsList className="w-full justify-start overflow-x-auto max-w-full">
+          {tabs.map((tab) => {
+            const Icon = tab.icon;
+            return (
+              <TabsTrigger key={tab.id} value={tab.id} className="gap-1.5 text-xs">
+                <Icon className="size-3.5" weight={activeTab === tab.id ? "fill" : "regular"} />
+                <span>{tab.label}</span>
+              </TabsTrigger>
+            );
+          })}
+        </TabsList>
+      </Tabs>
 
       {/* TAB 1: GENERAL & APPEARANCE */}
       <div
@@ -345,80 +341,85 @@ export function AppSettings() {
         aria-labelledby="tab-general"
         tabIndex={0}
         hidden={activeTab !== "general"}
-        className="space-y-6 focus-visible:outline-none"
+        className="flex flex-col gap-5 focus-visible:outline-none"
       >
-        {/* Appearance Settings */}
-        <div className="rounded-xl border border-border/70 bg-card shadow-xs overflow-hidden">
-          <div className="p-6 pb-4 border-b border-border/50">
-            <h3 className="font-semibold text-base leading-none text-foreground flex items-center gap-2">
-              <SunIcon className="h-4 w-4 text-primary" weight="fill" />
+        <Card>
+          <CardHeader className="border-b border-border pb-4">
+            <CardTitle className="flex items-center gap-2 text-sm">
+              <SunIcon className="size-4 text-muted-foreground" weight="duotone" />
               Theme & Presentation
-            </h3>
-            <p className="text-xs text-muted-foreground mt-1.5">
+            </CardTitle>
+            <CardDescription className="text-xs">
               Customize the visual ergonomics of Docker Lite. Designed to reduce eye strain during extended development sessions.
-            </p>
-          </div>
-          <div className="p-6 space-y-6">
-            <div className="flex items-center justify-between gap-4">
-              <div className="space-y-0.5">
-                <Label className="text-sm font-medium">Dark Mode</Label>
-                <p className="text-xs text-muted-foreground">
-                  Toggle between high-contrast Dark theme and gentle, glare-free Light theme.
-                </p>
-              </div>
-              <div className="flex items-center gap-2">
-                <Button
-                  variant={mode === "light" ? "default" : "outline"}
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="p-5">
+            <FieldGroup className="gap-4">
+              <Field orientation="horizontal" className="justify-between gap-4">
+                <FieldContent>
+                  <FieldLabel>Appearance Theme</FieldLabel>
+                  <FieldDescription>
+                    Toggle between high-contrast Dark theme and gentle, glare-free Light theme.
+                  </FieldDescription>
+                </FieldContent>
+                <ToggleGroup
+                  type="single"
+                  value={mode}
+                  onValueChange={(v) => {
+                    if (v === "light" || v === "dark") setMode(v);
+                  }}
+                  variant="outline"
                   size="sm"
-                  onClick={() => setMode("light")}
-                  className="h-8 gap-1.5 text-xs font-medium"
                 >
-                  <SunIcon className="h-3.5 w-3.5" />
-                  Light
-                </Button>
-                <Button
-                  variant={mode === "dark" ? "default" : "outline"}
-                  size="sm"
-                  onClick={() => setMode("dark")}
-                  className="h-8 gap-1.5 text-xs font-medium"
-                >
-                  <MoonIcon className="h-3.5 w-3.5" />
-                  Dark
-                </Button>
-              </div>
-            </div>
+                  <ToggleGroupItem value="light" className="gap-1.5 text-xs px-2.5">
+                    <SunIcon className="size-3.5" />
+                    Light
+                  </ToggleGroupItem>
+                  <ToggleGroupItem value="dark" className="gap-1.5 text-xs px-2.5">
+                    <MoonIcon className="size-3.5" />
+                    Dark
+                  </ToggleGroupItem>
+                </ToggleGroup>
+              </Field>
 
-            <div className="flex items-center justify-between gap-4 pt-4 border-t border-border/40">
-              <div className="space-y-0.5">
-                <Label className="text-sm font-medium">Launch on System Startup</Label>
-                <p className="text-xs text-muted-foreground">
-                  Automatically start Docker Lite in the background when logging into your desktop session.
-                </p>
-              </div>
-              <Switch checked={autoStart} onCheckedChange={toggleAutoStart} />
-            </div>
+              <Separator />
 
-            <div className="flex items-center justify-between gap-4 pt-4 border-t border-border/40">
-              <div className="space-y-0.5">
-                <Label className="text-sm font-medium">Continuous Host Resource Telemetry</Label>
-                <p className="text-xs text-muted-foreground">
-                  Sample host hardware CPU and memory every 1s for uninterrupted resource telemetry across page navigation.
-                </p>
-              </div>
-              <Switch checked={enableTelemetry} onCheckedChange={setEnableTelemetry} />
-            </div>
+              <Field orientation="horizontal" className="justify-between gap-4">
+                <FieldContent>
+                  <FieldLabel>Launch on System Startup</FieldLabel>
+                  <FieldDescription>
+                    Automatically start Docker Lite in the background when logging into your desktop session.
+                  </FieldDescription>
+                </FieldContent>
+                <Switch checked={autoStart} onCheckedChange={toggleAutoStart} />
+              </Field>
 
-            <div className="flex items-center justify-between gap-4 pt-4 border-t border-border/40">
-              <div className="space-y-0.5">
-                <Label className="text-sm font-medium">Safety Confirmation on Destructive Actions</Label>
-                <p className="text-xs text-muted-foreground">
-                  Require explicit confirmation before permanently removing containers, images, volumes, or networks.
-                </p>
-              </div>
-              <Switch checked={confirmDestructive} onCheckedChange={setConfirmDestructive} />
-            </div>
-          </div>
-        </div>
+              <Separator />
+
+              <Field orientation="horizontal" className="justify-between gap-4">
+                <FieldContent>
+                  <FieldLabel>Continuous Host Resource Telemetry</FieldLabel>
+                  <FieldDescription>
+                    Sample host hardware CPU and memory every 1s for uninterrupted resource telemetry across page navigation.
+                  </FieldDescription>
+                </FieldContent>
+                <Switch checked={enableTelemetry} onCheckedChange={setEnableTelemetry} />
+              </Field>
+
+              <Separator />
+
+              <Field orientation="horizontal" className="justify-between gap-4">
+                <FieldContent>
+                  <FieldLabel>Safety Confirmation on Destructive Actions</FieldLabel>
+                  <FieldDescription>
+                    Require explicit confirmation before permanently removing containers, images, volumes, or networks.
+                  </FieldDescription>
+                </FieldContent>
+                <Switch checked={confirmDestructive} onCheckedChange={setConfirmDestructive} />
+              </Field>
+            </FieldGroup>
+          </CardContent>
+        </Card>
       </div>
 
       {/* TAB 2: DOCKER ENGINE & DAEMON */}
@@ -428,66 +429,70 @@ export function AppSettings() {
         aria-labelledby="tab-engine"
         tabIndex={0}
         hidden={activeTab !== "engine"}
-        className="space-y-6 focus-visible:outline-none"
+        className="flex flex-col gap-5 focus-visible:outline-none"
       >
-        {/* Polling & Engine Sync */}
-        <div className="rounded-xl border border-border/70 bg-card shadow-xs overflow-hidden">
-          <div className="p-6 pb-4 border-b border-border/50">
-            <h3 className="font-semibold text-base leading-none text-foreground flex items-center gap-2">
-              <ArrowsClockwiseIcon className="h-4 w-4 text-primary" weight="fill" />
+        <Card>
+          <CardHeader className="border-b border-border pb-4">
+            <CardTitle className="flex items-center gap-2 text-sm">
+              <ArrowsClockwiseIcon className="size-4 text-muted-foreground" weight="duotone" />
               Engine Synchronization & Polling
-            </h3>
-            <p className="text-xs text-muted-foreground mt-1.5">
+            </CardTitle>
+            <CardDescription className="text-xs">
               Control background polling rates and real-time state synchronization with the Docker daemon.
-            </p>
-          </div>
-          <div className="p-6 space-y-6">
-            <div className="flex items-center justify-between gap-4">
-              <div className="space-y-0.5">
-                <Label className="text-sm font-medium">Background Auto-Refresh</Label>
-                <p className="text-xs text-muted-foreground">
-                  Periodically poll the local Docker daemon for container lifecycle changes, status shifts, and resource statistics.
-                </p>
-              </div>
-              <Switch checked={isPolling} onCheckedChange={setIsPolling} />
-            </div>
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="p-5">
+            <FieldGroup className="gap-4">
+              <Field orientation="horizontal" className="justify-between gap-4">
+                <FieldContent>
+                  <FieldLabel>Background Auto-Refresh</FieldLabel>
+                  <FieldDescription>
+                    Periodically poll the local Docker daemon for container lifecycle changes, status shifts, and resource statistics.
+                  </FieldDescription>
+                </FieldContent>
+                <Switch checked={isPolling} onCheckedChange={setIsPolling} />
+              </Field>
 
-            <div className="flex items-center justify-between gap-4 pt-4 border-t border-border/40">
-              <div className="space-y-0.5">
-                <Label className="text-sm font-medium">Polling Frequency</Label>
-                <p className="text-xs text-muted-foreground">
-                  Adjust how frequently state is polled. Faster rates give instant updates, while slower rates save battery.
-                </p>
-              </div>
-              <Select
-                value={pollingInterval.toString()}
-                onValueChange={(val) => setPollingInterval(parseInt(val, 10))}
-                disabled={!isPolling}
-              >
-                <SelectTrigger className="w-52 h-9 text-xs rounded-lg border-border/70 bg-background">
-                  <SelectValue placeholder="Select interval" />
-                </SelectTrigger>
-                <SelectContent className="rounded-xl border-border/70">
-                  <SelectItem value="2000" className="text-xs">2 seconds (High Precision)</SelectItem>
-                  <SelectItem value="4000" className="text-xs">4 seconds (Balanced - Default)</SelectItem>
-                  <SelectItem value="10000" className="text-xs">10 seconds (Battery Saver)</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-        </div>
+              <Separator />
 
-        {/* daemon.json Inspector */}
-        <div className="rounded-xl border border-border/70 bg-card shadow-xs overflow-hidden">
-          <div className="p-6 pb-4 border-b border-border/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h3 className="font-semibold text-base leading-none text-foreground flex items-center gap-2">
-                <CodeIcon className="h-4 w-4 text-primary" weight="fill" />
+              <Field orientation="horizontal" className="justify-between gap-4">
+                <FieldContent>
+                  <FieldLabel>Polling Frequency</FieldLabel>
+                  <FieldDescription>
+                    Adjust how frequently state is polled. Faster rates give instant updates, while slower rates save battery.
+                  </FieldDescription>
+                </FieldContent>
+                <Select
+                  value={pollingInterval.toString()}
+                  onValueChange={(val) => setPollingInterval(parseInt(val, 10))}
+                  disabled={!isPolling}
+                >
+                  <SelectTrigger className="w-52 h-8 text-xs">
+                    <SelectValue placeholder="Select interval" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectGroup>
+                      <SelectItem value="2000" className="text-xs">2 seconds (High Precision)</SelectItem>
+                      <SelectItem value="4000" className="text-xs">4 seconds (Balanced - Default)</SelectItem>
+                      <SelectItem value="10000" className="text-xs">10 seconds (Battery Saver)</SelectItem>
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+              </Field>
+            </FieldGroup>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="border-b border-border pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex flex-col gap-1">
+              <CardTitle className="flex items-center gap-2 text-sm">
+                <CodeIcon className="size-4 text-muted-foreground" weight="duotone" />
                 Daemon Configuration File (daemon.json)
-              </h3>
-              <p className="text-xs text-muted-foreground mt-1.5">
+              </CardTitle>
+              <CardDescription className="text-xs">
                 Engine configuration located at <code>/etc/docker/daemon.json</code> (Linux) or host engine settings.
-              </p>
+              </CardDescription>
             </div>
             <div className="flex items-center gap-2">
               <Button
@@ -495,9 +500,12 @@ export function AppSettings() {
                 size="sm"
                 onClick={copyDaemonJson}
                 disabled={!daemonJson}
-                className="h-8 gap-1.5 text-xs rounded-lg"
               >
-                {copiedDaemonJson ? <CheckIcon className="h-3.5 w-3.5 text-emerald-500" /> : <CopyIcon className="h-3.5 w-3.5" />}
+                {copiedDaemonJson ? (
+                  <CheckIcon data-icon="inline-start" className="text-success" />
+                ) : (
+                  <CopyIcon data-icon="inline-start" />
+                )}
                 Copy JSON
               </Button>
               <Button
@@ -511,64 +519,62 @@ export function AppSettings() {
                     toast.error(`Failed to open terminal: ${e}`);
                   }
                 }}
-                className="h-8 gap-1.5 text-xs rounded-lg"
               >
-                <TerminalWindowIcon className="h-3.5 w-3.5" />
+                <TerminalWindowIcon data-icon="inline-start" />
                 Edit Externally
               </Button>
             </div>
-          </div>
-          <div className="p-6">
-            <div className="bg-muted/30 border border-border/60 rounded-xl overflow-hidden">
-              {daemonJsonError ? (
-                <div className="p-4 flex items-start gap-3 text-destructive bg-destructive/5">
-                  <ShieldWarningIcon size={20} className="mt-0.5 shrink-0" />
-                  <div>
-                    <h4 className="font-medium text-sm">Notice: Access Restriction or Missing Config</h4>
-                    <p className="text-xs mt-1 opacity-90">{daemonJsonError}</p>
-                    <p className="text-xs mt-2 text-muted-foreground">
-                      Accessing <code>/etc/docker/daemon.json</code> typically requires elevated root/administrator privileges.
-                      Click <strong>Edit Externally</strong> to open a sudo prompt in your preferred terminal emulator.
-                    </p>
-                  </div>
-                </div>
-              ) : (
-                <pre className="p-4 text-xs font-mono overflow-auto max-h-[260px] text-muted-foreground leading-relaxed">
+          </CardHeader>
+          <CardContent className="p-5">
+            {daemonJsonError ? (
+              <Alert variant="destructive">
+                <ShieldWarningIcon />
+                <AlertTitle>Notice: Access Restriction or Missing Config</AlertTitle>
+                <AlertDescription className="text-xs">
+                  <p>{daemonJsonError}</p>
+                  <p className="mt-1.5 text-muted-foreground">
+                    Accessing <code>/etc/docker/daemon.json</code> typically requires elevated root/administrator privileges.
+                    Click <strong>Edit Externally</strong> to open a sudo prompt in your preferred terminal emulator.
+                  </p>
+                </AlertDescription>
+              </Alert>
+            ) : (
+              <div className="bg-terminal text-terminal-foreground border border-terminal-border rounded-lg overflow-hidden">
+                <pre className="p-3.5 text-xs font-mono overflow-auto max-h-[260px] leading-relaxed">
                   {daemonJson || "Loading daemon configuration..."}
                 </pre>
-              )}
-            </div>
-          </div>
-        </div>
+              </div>
+            )}
+          </CardContent>
+        </Card>
 
-        {/* Host Limits Advisory */}
-        <div className="rounded-xl border border-border/70 bg-card shadow-xs overflow-hidden">
-          <div className="p-6 pb-4 border-b border-border/50">
-            <h3 className="font-semibold text-base leading-none text-foreground flex items-center gap-2">
-              <CpuIcon className="h-4 w-4 text-primary" weight="fill" />
+        <Card>
+          <CardHeader className="border-b border-border pb-4">
+            <CardTitle className="flex items-center gap-2 text-sm">
+              <CpuIcon className="size-4 text-muted-foreground" weight="duotone" />
               Engine Resource Allocations
-            </h3>
-            <p className="text-xs text-muted-foreground mt-1.5">CPU cores, memory ceiling, swap partitions, and virtual disk size.</p>
-          </div>
-          <div className="p-6">
-            <div className="bg-muted/40 p-4 rounded-xl border border-border/60 text-xs text-muted-foreground space-y-2">
-              <p>
-                <strong>Virtualization Host Governance:</strong> Global hardware limits for the Docker daemon (such as maximum CPU cores, memory limits, and swap) are governed by your host operating system and virtualization provider (e.g. systemd limits, WSL2 <code>.wslconfig</code>, Colima, or Docker Desktop).
-              </p>
-              <p>
-                To view allocated hardware limits in real-time, inspect the{" "}
+            </CardTitle>
+            <CardDescription className="text-xs">
+              CPU cores, memory ceiling, swap partitions, and virtual disk size.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="p-5">
+            <Alert>
+              <CpuIcon />
+              <AlertTitle className="text-xs font-semibold">Virtualization Host Governance</AlertTitle>
+              <AlertDescription className="text-xs">
+                Global hardware limits for the Docker daemon (maximum CPU cores, memory limits, and swap) are governed by your host operating system and virtualization provider (systemd limits, WSL2 <code>.wslconfig</code>, Colima, or Docker Desktop). View allocated hardware limits in the{" "}
                 <button
                   type="button"
                   onClick={() => navigate("/system-info")}
-                  className="text-primary hover:underline font-semibold"
+                  className="text-info hover:underline font-medium inline"
                 >
                   System Info Inspector
-                </button>{" "}
-                or use your host virtualization manager to tune CPU core assignment.
-              </p>
-            </div>
-          </div>
-        </div>
+                </button>.
+              </AlertDescription>
+            </Alert>
+          </CardContent>
+        </Card>
       </div>
 
       {/* TAB 3: STORAGE & CLEANUP */}
@@ -578,76 +584,82 @@ export function AppSettings() {
         aria-labelledby="tab-storage"
         tabIndex={0}
         hidden={activeTab !== "storage"}
-        className="space-y-6 focus-visible:outline-none"
+        className="flex flex-col gap-5 focus-visible:outline-none"
       >
-        {/* Storage Allocation Overview */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          <div className="p-4 rounded-xl border border-border/70 bg-card shadow-xs space-y-1">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Image Layers</span>
-              <StackIcon className="h-4 w-4 text-primary" />
-            </div>
-            <div className="text-xl font-bold font-mono tracking-tight text-foreground">
-              {formatBytes(totalImageSize)}
-            </div>
-            <p className="text-xs text-muted-foreground">{systemDf?.Images?.length || 0} cached images</p>
-          </div>
+          <Card>
+            <CardContent className="p-3.5 flex flex-col gap-1">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Image Layers</span>
+                <StackIcon className="size-4 text-muted-foreground" />
+              </div>
+              <div className="text-xl font-bold font-mono tabular-nums tracking-tight text-foreground">
+                {formatBytes(totalImageSize)}
+              </div>
+              <p className="text-[11px] text-muted-foreground tabular-nums">{systemDf?.Images?.length || 0} cached images</p>
+            </CardContent>
+          </Card>
 
-          <div className="p-4 rounded-xl border border-border/70 bg-card shadow-xs space-y-1">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Local Volumes</span>
-              <HardDrivesIcon className="h-4 w-4 text-primary" />
-            </div>
-            <div className="text-xl font-bold font-mono tracking-tight text-foreground">
-              {formatBytes(totalVolumeSize)}
-            </div>
-            <p className="text-xs text-muted-foreground">{systemDf?.Volumes?.length || 0} active/detached volumes</p>
-          </div>
+          <Card>
+            <CardContent className="p-3.5 flex flex-col gap-1">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Local Volumes</span>
+                <HardDrivesIcon className="size-4 text-muted-foreground" />
+              </div>
+              <div className="text-xl font-bold font-mono tabular-nums tracking-tight text-foreground">
+                {formatBytes(totalVolumeSize)}
+              </div>
+              <p className="text-[11px] text-muted-foreground tabular-nums">{systemDf?.Volumes?.length || 0} active/detached volumes</p>
+            </CardContent>
+          </Card>
 
-          <div className="p-4 rounded-xl border border-border/70 bg-card shadow-xs space-y-1">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Build Cache</span>
-              <BroomIcon className="h-4 w-4 text-primary" />
-            </div>
-            <div className="text-xl font-bold font-mono tracking-tight text-foreground">
-              {formatBytes(buildCacheSize)}
-            </div>
-            <p className="text-xs text-muted-foreground">{systemDf?.BuildCache?.length || 0} build stages</p>
-          </div>
+          <Card>
+            <CardContent className="p-3.5 flex flex-col gap-1">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Build Cache</span>
+                <BroomIcon className="size-4 text-muted-foreground" />
+              </div>
+              <div className="text-xl font-bold font-mono tabular-nums tracking-tight text-foreground">
+                {formatBytes(buildCacheSize)}
+              </div>
+              <p className="text-[11px] text-muted-foreground tabular-nums">{systemDf?.BuildCache?.length || 0} build stages</p>
+            </CardContent>
+          </Card>
 
-          <div className="p-4 rounded-xl border border-border/70 bg-card shadow-xs space-y-1">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Reclaimable Cache</span>
-              <TrashIcon className="h-4 w-4 text-emerald-500" />
-            </div>
-            <div className="text-xl font-bold font-mono tracking-tight text-emerald-600 dark:text-emerald-400">
-              {formatBytes(totalReclaimable)}
-            </div>
-            <p className="text-xs text-muted-foreground">Unreferenced space</p>
-          </div>
+          <Card>
+            <CardContent className="p-3.5 flex flex-col gap-1">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Reclaimable Cache</span>
+                <TrashIcon className="size-4 text-success" />
+              </div>
+              <div className="text-xl font-bold font-mono tabular-nums tracking-tight text-success">
+                {formatBytes(totalReclaimable)}
+              </div>
+              <p className="text-[11px] text-muted-foreground">Unreferenced space</p>
+            </CardContent>
+          </Card>
         </div>
 
-        {/* TARGETED RESOURCE CLEANUPS WITH CONFIRMATION MODALS */}
-        <div className="rounded-xl border border-border/70 bg-card shadow-xs overflow-hidden">
-          <div className="p-6 pb-4 border-b border-border/50">
-            <h3 className="font-semibold text-base leading-none text-foreground flex items-center gap-2">
-              <BroomIcon className="h-4 w-4 text-primary" weight="fill" />
+        <Card>
+          <CardHeader className="border-b border-border pb-4">
+            <CardTitle className="flex items-center gap-2 text-sm">
+              <BroomIcon className="size-4 text-muted-foreground" weight="duotone" />
               Targeted Resource Cleanups
-            </h3>
-            <p className="text-xs text-muted-foreground mt-1.5">
+            </CardTitle>
+            <CardDescription className="text-xs">
               Execute safe, isolated cleanup operations targeted specifically at individual resource types. Every action requires deliberate confirmation.
-            </p>
-          </div>
-          <div className="p-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="p-5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
             {/* Clean Images */}
-            <div className="p-4 rounded-xl border border-border/60 bg-muted/20 space-y-3 flex flex-col justify-between">
-              <div className="space-y-1.5">
-                <div className="flex items-center gap-2">
-                  <div className="p-2 rounded-lg bg-primary/10 text-primary">
-                    <StackIcon className="h-4 w-4" weight="fill" />
+            <div className="p-3.5 rounded-lg border border-border bg-muted/20 flex flex-col justify-between gap-3">
+              <div className="flex flex-col gap-1.5">
+                <div className="flex items-center gap-2.5">
+                  <div className="size-8 rounded-md bg-secondary text-foreground flex items-center justify-center shrink-0">
+                    <StackIcon className="size-4" weight="duotone" />
                   </div>
                   <div>
-                    <h4 className="font-semibold text-sm text-foreground">Clean Only Images</h4>
+                    <h4 className="font-semibold text-xs text-foreground">Clean Only Images</h4>
                     <p className="text-[11px] text-muted-foreground font-mono">docker image prune</p>
                   </div>
                 </div>
@@ -655,55 +667,53 @@ export function AppSettings() {
                   Remove dangling untagged layers or all unreferenced images not associated with running containers.
                 </p>
               </div>
-              <div className="space-y-2 pt-2 border-t border-border/40">
-                <div className="flex gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={isExecutingPrune}
-                    onClick={() => setActiveConfirmation({
-                      target: "image",
-                      all: false,
-                      title: "Prune Dangling Images?",
-                      description: "This will remove all untagged, dangling intermediate image layers from local cache.",
-                      warningNotice: "Tagged images and images used by existing containers will not be affected.",
-                      command: "docker image prune -f",
-                    })}
-                    className="flex-1 text-xs h-8"
-                    title="Prune dangling untagged images only"
-                  >
-                    Dangling Only
-                  </Button>
-                  <Button
-                    variant="destructive"
-                    size="sm"
-                    disabled={isExecutingPrune}
-                    onClick={() => setActiveConfirmation({
-                      target: "image",
-                      all: true,
-                      title: "Prune All Unused Images?",
-                      description: "This will remove all images that are not actively associated with at least one existing container.",
-                      warningNotice: "Any unreferenced tagged images will be erased from local cache and must be re-pulled.",
-                      command: "docker image prune -a -f",
-                    })}
-                    className="flex-1 text-xs h-8"
-                    title="Prune all unreferenced images (-a)"
-                  >
-                    All Unused (-a)
-                  </Button>
-                </div>
+              <div className="flex gap-2 pt-2 border-t border-border">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={isExecutingPrune}
+                  onClick={() => setActiveConfirmation({
+                    target: "image",
+                    all: false,
+                    title: "Prune Dangling Images?",
+                    description: "This will remove all untagged, dangling intermediate image layers from local cache.",
+                    warningNotice: "Tagged images and images used by existing containers will not be affected.",
+                    command: "docker image prune -f",
+                  })}
+                  className="flex-1"
+                  title="Prune dangling untagged images only"
+                >
+                  Dangling Only
+                </Button>
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  disabled={isExecutingPrune}
+                  onClick={() => setActiveConfirmation({
+                    target: "image",
+                    all: true,
+                    title: "Prune All Unused Images?",
+                    description: "This will remove all images that are not actively associated with at least one existing container.",
+                    warningNotice: "Any unreferenced tagged images will be erased from local cache and must be re-pulled.",
+                    command: "docker image prune -a -f",
+                  })}
+                  className="flex-1"
+                  title="Prune all unreferenced images (-a)"
+                >
+                  All Unused (-a)
+                </Button>
               </div>
             </div>
 
             {/* Clean Volumes */}
-            <div className="p-4 rounded-xl border border-border/60 bg-muted/20 space-y-3 flex flex-col justify-between">
-              <div className="space-y-1.5">
-                <div className="flex items-center gap-2">
-                  <div className="p-2 rounded-lg bg-primary/10 text-primary">
-                    <HardDrivesIcon className="h-4 w-4" weight="fill" />
+            <div className="p-3.5 rounded-lg border border-border bg-muted/20 flex flex-col justify-between gap-3">
+              <div className="flex flex-col gap-1.5">
+                <div className="flex items-center gap-2.5">
+                  <div className="size-8 rounded-md bg-secondary text-foreground flex items-center justify-center shrink-0">
+                    <HardDrivesIcon className="size-4" weight="duotone" />
                   </div>
                   <div>
-                    <h4 className="font-semibold text-sm text-foreground">Clean Only Volumes</h4>
+                    <h4 className="font-semibold text-xs text-foreground">Clean Only Volumes</h4>
                     <p className="text-[11px] text-muted-foreground font-mono">docker volume prune</p>
                   </div>
                 </div>
@@ -711,55 +721,53 @@ export function AppSettings() {
                   Reclaim storage by removing detached anonymous or named storage volumes not mounted to containers.
                 </p>
               </div>
-              <div className="space-y-2 pt-2 border-t border-border/40">
-                <div className="flex gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={isExecutingPrune}
-                    onClick={() => setActiveConfirmation({
-                      target: "volume",
-                      all: false,
-                      title: "Prune Anonymous Volumes?",
-                      description: "This will remove all anonymous local volumes not mounted to at least one container.",
-                      warningNotice: "Named volumes will remain untouched.",
-                      command: "docker volume prune -f",
-                    })}
-                    className="flex-1 text-xs h-8"
-                    title="Prune anonymous unused volumes"
-                  >
-                    Anonymous
-                  </Button>
-                  <Button
-                    variant="destructive"
-                    size="sm"
-                    disabled={isExecutingPrune}
-                    onClick={() => setActiveConfirmation({
-                      target: "volume",
-                      all: true,
-                      title: "Prune All Unused Volumes?",
-                      description: "This will permanently remove all detached anonymous and named storage volumes.",
-                      warningNotice: "Data stored in detached volumes will be permanently erased and cannot be recovered.",
-                      command: "docker volume prune -a -f",
-                    })}
-                    className="flex-1 text-xs h-8"
-                    title="Prune all unused named & anonymous volumes (-a)"
-                  >
-                    All Unused (-a)
-                  </Button>
-                </div>
+              <div className="flex gap-2 pt-2 border-t border-border">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={isExecutingPrune}
+                  onClick={() => setActiveConfirmation({
+                    target: "volume",
+                    all: false,
+                    title: "Prune Anonymous Volumes?",
+                    description: "This will remove all anonymous local volumes not mounted to at least one container.",
+                    warningNotice: "Named volumes will remain untouched.",
+                    command: "docker volume prune -f",
+                  })}
+                  className="flex-1"
+                  title="Prune anonymous unused volumes"
+                >
+                  Anonymous
+                </Button>
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  disabled={isExecutingPrune}
+                  onClick={() => setActiveConfirmation({
+                    target: "volume",
+                    all: true,
+                    title: "Prune All Unused Volumes?",
+                    description: "This will permanently remove all detached anonymous and named storage volumes.",
+                    warningNotice: "Data stored in detached volumes will be permanently erased and cannot be recovered.",
+                    command: "docker volume prune -a -f",
+                  })}
+                  className="flex-1"
+                  title="Prune all unused named & anonymous volumes (-a)"
+                >
+                  All Unused (-a)
+                </Button>
               </div>
             </div>
 
             {/* Clean Build Cache */}
-            <div className="p-4 rounded-xl border border-border/60 bg-muted/20 space-y-3 flex flex-col justify-between">
-              <div className="space-y-1.5">
-                <div className="flex items-center gap-2">
-                  <div className="p-2 rounded-lg bg-primary/10 text-primary">
-                    <CodeIcon className="h-4 w-4" weight="fill" />
+            <div className="p-3.5 rounded-lg border border-border bg-muted/20 flex flex-col justify-between gap-3">
+              <div className="flex flex-col gap-1.5">
+                <div className="flex items-center gap-2.5">
+                  <div className="size-8 rounded-md bg-secondary text-foreground flex items-center justify-center shrink-0">
+                    <CodeIcon className="size-4" weight="duotone" />
                   </div>
                   <div>
-                    <h4 className="font-semibold text-sm text-foreground">Clean Build Cache</h4>
+                    <h4 className="font-semibold text-xs text-foreground">Clean Build Cache</h4>
                     <p className="text-[11px] text-muted-foreground font-mono">docker builder prune</p>
                   </div>
                 </div>
@@ -767,7 +775,7 @@ export function AppSettings() {
                   Clear BuildKit build cache stages and temporary intermediate compilation artifacts.
                 </p>
               </div>
-              <div className="pt-2 border-t border-border/40">
+              <div className="pt-2 border-t border-border">
                 <Button
                   variant="outline"
                   size="sm"
@@ -780,23 +788,23 @@ export function AppSettings() {
                     warningNotice: "Subsequent Dockerfile builds may take longer as cache layers are rebuilt.",
                     command: "docker builder prune -a -f",
                   })}
-                  className="w-full text-xs h-8 gap-1.5"
+                  className="w-full"
                 >
-                  <BroomIcon className="h-3.5 w-3.5" />
+                  <BroomIcon data-icon="inline-start" />
                   Prune All Build Cache (-a)
                 </Button>
               </div>
             </div>
 
             {/* Clean Containers */}
-            <div className="p-4 rounded-xl border border-border/60 bg-muted/20 space-y-3 flex flex-col justify-between">
-              <div className="space-y-1.5">
-                <div className="flex items-center gap-2">
-                  <div className="p-2 rounded-lg bg-primary/10 text-primary">
-                    <CubeIcon className="h-4 w-4" weight="fill" />
+            <div className="p-3.5 rounded-lg border border-border bg-muted/20 flex flex-col justify-between gap-3">
+              <div className="flex flex-col gap-1.5">
+                <div className="flex items-center gap-2.5">
+                  <div className="size-8 rounded-md bg-secondary text-foreground flex items-center justify-center shrink-0">
+                    <CubeIcon className="size-4" weight="duotone" />
                   </div>
                   <div>
-                    <h4 className="font-semibold text-sm text-foreground">Clean Containers</h4>
+                    <h4 className="font-semibold text-xs text-foreground">Clean Containers</h4>
                     <p className="text-[11px] text-muted-foreground font-mono">docker container prune</p>
                   </div>
                 </div>
@@ -804,7 +812,7 @@ export function AppSettings() {
                   Remove all stopped containers in <code>exited</code>, <code>dead</code>, or <code>created</code> states.
                 </p>
               </div>
-              <div className="pt-2 border-t border-border/40">
+              <div className="pt-2 border-t border-border">
                 <Button
                   variant="outline"
                   size="sm"
@@ -817,23 +825,23 @@ export function AppSettings() {
                     warningNotice: "Running containers will NOT be stopped or removed.",
                     command: "docker container prune -f",
                   })}
-                  className="w-full text-xs h-8 gap-1.5"
+                  className="w-full"
                 >
-                  <TrashIcon className="h-3.5 w-3.5" />
+                  <TrashIcon data-icon="inline-start" />
                   Prune Stopped Containers
                 </Button>
               </div>
             </div>
 
             {/* Clean Networks */}
-            <div className="p-4 rounded-xl border border-border/60 bg-muted/20 space-y-3 flex flex-col justify-between">
-              <div className="space-y-1.5">
-                <div className="flex items-center gap-2">
-                  <div className="p-2 rounded-lg bg-primary/10 text-primary">
-                    <ShareNetworkIcon className="h-4 w-4" weight="fill" />
+            <div className="p-3.5 rounded-lg border border-border bg-muted/20 flex flex-col justify-between gap-3">
+              <div className="flex flex-col gap-1.5">
+                <div className="flex items-center gap-2.5">
+                  <div className="size-8 rounded-md bg-secondary text-foreground flex items-center justify-center shrink-0">
+                    <ShareNetworkIcon className="size-4" weight="duotone" />
                   </div>
                   <div>
-                    <h4 className="font-semibold text-sm text-foreground">Clean Networks</h4>
+                    <h4 className="font-semibold text-xs text-foreground">Clean Networks</h4>
                     <p className="text-[11px] text-muted-foreground font-mono">docker network prune</p>
                   </div>
                 </div>
@@ -841,7 +849,7 @@ export function AppSettings() {
                   Remove all custom user-defined network bridges not attached to at least one container.
                 </p>
               </div>
-              <div className="pt-2 border-t border-border/40">
+              <div className="pt-2 border-t border-border">
                 <Button
                   variant="outline"
                   size="sm"
@@ -854,23 +862,23 @@ export function AppSettings() {
                     warningNotice: "Default Docker networks (bridge, host, none) are preserved.",
                     command: "docker network prune -f",
                   })}
-                  className="w-full text-xs h-8 gap-1.5"
+                  className="w-full"
                 >
-                  <ShareNetworkIcon className="h-3.5 w-3.5" />
+                  <ShareNetworkIcon data-icon="inline-start" />
                   Prune Unused Networks
                 </Button>
               </div>
             </div>
 
             {/* Full System Prune Card */}
-            <div className="p-4 rounded-xl border border-destructive/30 bg-destructive/5 space-y-3 flex flex-col justify-between">
-              <div className="space-y-1.5">
-                <div className="flex items-center gap-2">
-                  <div className="p-2 rounded-lg bg-destructive/10 text-destructive">
-                    <ShieldWarningIcon className="h-4 w-4" weight="fill" />
+            <div className="p-3.5 rounded-lg border border-destructive/30 bg-destructive/5 flex flex-col justify-between gap-3">
+              <div className="flex flex-col gap-1.5">
+                <div className="flex items-center gap-2.5">
+                  <div className="size-8 rounded-md bg-destructive/10 text-destructive flex items-center justify-center shrink-0">
+                    <ShieldWarningIcon className="size-4" weight="duotone" />
                   </div>
                   <div>
-                    <h4 className="font-semibold text-sm text-foreground">Full System Prune</h4>
+                    <h4 className="font-semibold text-xs text-foreground">Full System Prune</h4>
                     <p className="text-[11px] text-muted-foreground font-mono">docker system prune -a --volumes</p>
                   </div>
                 </div>
@@ -878,7 +886,7 @@ export function AppSettings() {
                   Comprehensive engine purge: cleans stopped containers, dangling images, unused volumes, and build layers.
                 </p>
               </div>
-              <div className="pt-2 border-t border-border/40">
+              <div className="pt-2 border-t border-destructive/20">
                 <Button
                   variant="destructive"
                   size="sm"
@@ -892,25 +900,24 @@ export function AppSettings() {
                     warningNotice: "Active running containers will remain safe, but all unreferenced resources will be permanently removed.",
                     command: "docker system prune -a --volumes -f",
                   })}
-                  className="w-full text-xs h-8 gap-1.5"
+                  className="w-full"
                 >
-                  <BroomIcon className="h-3.5 w-3.5" />
+                  <BroomIcon data-icon="inline-start" />
                   Execute Full Prune
                 </Button>
               </div>
             </div>
-          </div>
-        </div>
+          </CardContent>
+        </Card>
 
-        {/* Engine Output Console (appears when prune completes) */}
         {pruneOutput && (
-          <div className="rounded-xl border border-border/70 bg-card overflow-hidden shadow-xs animate-in fade-in duration-200">
-            <div className="p-3 bg-muted/40 border-b border-border/60 flex items-center justify-between">
+          <Card>
+            <CardHeader className="px-3.5 py-2.5 bg-muted/40 border-b border-border flex-row items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <TerminalWindowIcon className="h-4 w-4 text-primary" />
+                <TerminalWindowIcon className="size-4 text-muted-foreground" />
                 <span className="font-semibold text-xs text-foreground">Docker Engine Execution Output</span>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5">
                 <Button
                   variant="ghost"
                   size="sm"
@@ -922,7 +929,7 @@ export function AppSettings() {
                   }}
                   className="h-6 text-[11px] px-2"
                 >
-                  {copiedOutput ? <CheckIcon className="h-3 w-3 text-emerald-500" /> : <CopyIcon className="h-3 w-3" />}
+                  {copiedOutput ? <CheckIcon data-icon="inline-start" className="text-success" /> : <CopyIcon data-icon="inline-start" />}
                   Copy
                 </Button>
                 <Button
@@ -934,11 +941,13 @@ export function AppSettings() {
                   Dismiss
                 </Button>
               </div>
-            </div>
-            <pre className="p-4 text-xs font-mono text-muted-foreground overflow-auto max-h-[240px] whitespace-pre-wrap leading-relaxed">
-              {pruneOutput}
-            </pre>
-          </div>
+            </CardHeader>
+            <CardContent className="p-0 bg-terminal text-terminal-foreground">
+              <pre className="p-3.5 text-xs font-mono overflow-auto max-h-[240px] whitespace-pre-wrap leading-relaxed">
+                {pruneOutput}
+              </pre>
+            </CardContent>
+          </Card>
         )}
       </div>
 
@@ -949,75 +958,85 @@ export function AppSettings() {
         aria-labelledby="tab-tools"
         tabIndex={0}
         hidden={activeTab !== "tools"}
-        className="space-y-6 focus-visible:outline-none"
+        className="flex flex-col gap-5 focus-visible:outline-none"
       >
-        <div className="rounded-xl border border-border/70 bg-card shadow-xs overflow-hidden">
-          <div className="p-6 pb-4 border-b border-border/50">
-            <h3 className="font-semibold text-base leading-none text-foreground flex items-center gap-2">
-              <TerminalWindowIcon className="h-4 w-4 text-primary" weight="fill" />
+        <Card>
+          <CardHeader className="border-b border-border pb-4">
+            <CardTitle className="flex items-center gap-2 text-sm">
+              <TerminalWindowIcon className="size-4 text-muted-foreground" weight="duotone" />
               Terminal & CLI Integration
-            </h3>
-            <p className="text-xs text-muted-foreground mt-1.5">
+            </CardTitle>
+            <CardDescription className="text-xs">
               Fine-tune default execution environments, container shell spawning, and log inspection parameters.
-            </p>
-          </div>
-          <div className="p-6 space-y-6">
-            <div className="flex items-center justify-between gap-4">
-              <div className="space-y-0.5">
-                <Label className="text-sm font-medium">Default Container Interactive Shell</Label>
-                <p className="text-xs text-muted-foreground">
-                  The primary shell executable invoked when launching external terminals or running container exec commands.
-                </p>
-              </div>
-              <Select value={containerShell} onValueChange={setContainerShell}>
-                <SelectTrigger className="w-56 h-9 text-xs rounded-lg border-border/70 bg-background">
-                  <SelectValue placeholder="Select shell" />
-                </SelectTrigger>
-                <SelectContent className="rounded-xl border-border/70">
-                  <SelectItem value="default" className="text-xs">Smart Fallback (bash || sh)</SelectItem>
-                  <SelectItem value="bash" className="text-xs">GNU Bash (/bin/bash)</SelectItem>
-                  <SelectItem value="sh" className="text-xs">POSIX Shell (/bin/sh)</SelectItem>
-                  <SelectItem value="zsh" className="text-xs">Zsh (/bin/zsh)</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="p-5">
+            <FieldGroup className="gap-4">
+              <Field orientation="horizontal" className="justify-between gap-4">
+                <FieldContent>
+                  <FieldLabel>Default Container Interactive Shell</FieldLabel>
+                  <FieldDescription>
+                    The primary shell executable invoked when launching external terminals or running container exec commands.
+                  </FieldDescription>
+                </FieldContent>
+                <Select value={containerShell} onValueChange={setContainerShell}>
+                  <SelectTrigger className="w-56 h-8 text-xs">
+                    <SelectValue placeholder="Select shell" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectGroup>
+                      <SelectItem value="default" className="text-xs">Smart Fallback (bash || sh)</SelectItem>
+                      <SelectItem value="bash" className="text-xs">GNU Bash (/bin/bash)</SelectItem>
+                      <SelectItem value="sh" className="text-xs">POSIX Shell (/bin/sh)</SelectItem>
+                      <SelectItem value="zsh" className="text-xs">Zsh (/bin/zsh)</SelectItem>
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+              </Field>
 
-            <div className="flex items-center justify-between gap-4 pt-4 border-t border-border/40">
-              <div className="space-y-0.5">
-                <Label className="text-sm font-medium">Default Log Tail Buffer</Label>
-                <p className="text-xs text-muted-foreground">
-                  Initial line count retrieved when opening container logs or daemon log inspectors.
-                </p>
-              </div>
-              <Select
-                value={defaultLogTail.toString()}
-                onValueChange={(val) => setDefaultLogTail(parseInt(val, 10))}
-              >
-                <SelectTrigger className="w-56 h-9 text-xs rounded-lg border-border/70 bg-background">
-                  <SelectValue placeholder="Select line count" />
-                </SelectTrigger>
-                <SelectContent className="rounded-xl border-border/70">
-                  <SelectItem value="50" className="text-xs">50 lines</SelectItem>
-                  <SelectItem value="150" className="text-xs">150 lines (Default)</SelectItem>
-                  <SelectItem value="300" className="text-xs">300 lines</SelectItem>
-                  <SelectItem value="500" className="text-xs">500 lines</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
+              <Separator />
 
-            <div className="flex items-center justify-between gap-4 pt-4 border-t border-border/40">
-              <div className="space-y-0.5">
-                <Label className="text-sm font-medium">Auto-Detected Terminal Emulators</Label>
-                <p className="text-xs text-muted-foreground">
-                  Supported desktop emulators on Linux and macOS: GNOME Terminal, Konsole, x-terminal-emulator, xterm, Terminal.app.
-                </p>
-              </div>
-              <Badge variant="outline" className="font-mono text-xs px-2.5 py-1">
-                Auto-Resolving
-              </Badge>
-            </div>
-          </div>
-        </div>
+              <Field orientation="horizontal" className="justify-between gap-4">
+                <FieldContent>
+                  <FieldLabel>Default Log Tail Buffer</FieldLabel>
+                  <FieldDescription>
+                    Initial line count retrieved when opening container logs or daemon log inspectors.
+                  </FieldDescription>
+                </FieldContent>
+                <Select
+                  value={defaultLogTail.toString()}
+                  onValueChange={(val) => setDefaultLogTail(parseInt(val, 10))}
+                >
+                  <SelectTrigger className="w-56 h-8 text-xs">
+                    <SelectValue placeholder="Select line count" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectGroup>
+                      <SelectItem value="50" className="text-xs">50 lines</SelectItem>
+                      <SelectItem value="150" className="text-xs">150 lines (Default)</SelectItem>
+                      <SelectItem value="300" className="text-xs">300 lines</SelectItem>
+                      <SelectItem value="500" className="text-xs">500 lines</SelectItem>
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+              </Field>
+
+              <Separator />
+
+              <Field orientation="horizontal" className="justify-between gap-4">
+                <FieldContent>
+                  <FieldLabel>Auto-Detected Terminal Emulators</FieldLabel>
+                  <FieldDescription>
+                    Supported desktop emulators on Linux and macOS: GNOME Terminal, Konsole, x-terminal-emulator, xterm, Terminal.app.
+                  </FieldDescription>
+                </FieldContent>
+                <Badge variant="outline" className="font-mono text-xs px-2.5 py-1">
+                  Auto-Resolving
+                </Badge>
+              </Field>
+            </FieldGroup>
+          </CardContent>
+        </Card>
       </div>
 
       {/* TAB 5: HELP & INFO & DIAGNOSTICS */}
@@ -1027,196 +1046,154 @@ export function AppSettings() {
         aria-labelledby="tab-help"
         tabIndex={0}
         hidden={activeTab !== "help"}
-        className="space-y-6 focus-visible:outline-none"
+        className="flex flex-col gap-5 focus-visible:outline-none"
       >
-        {/* About App Card */}
-        <div className="rounded-xl border border-border/70 bg-card shadow-xs overflow-hidden">
-          <div className="p-6 pb-4 border-b border-border/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h3 className="font-semibold text-base leading-none text-foreground flex items-center gap-2">
-                <InfoIcon className="h-4 w-4 text-primary" weight="fill" />
+        <Card>
+          <CardHeader className="border-b border-border pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex flex-col gap-1">
+              <CardTitle className="flex items-center gap-2 text-sm">
+                <InfoIcon className="size-4 text-muted-foreground" weight="duotone" />
                 About Docker Lite
-              </h3>
-              <p className="text-xs text-muted-foreground mt-1.5">
-                Next-generation, ultra-fast native desktop container studio built on Tauri v2 and Rust.
-              </p>
+              </CardTitle>
+              <CardDescription className="text-xs">
+                Next-generation native desktop container studio built on Tauri v2 and Rust.
+              </CardDescription>
             </div>
             <Button
               variant="outline"
               size="sm"
               onClick={copyDiagnostics}
-              className="h-8 gap-1.5 text-xs rounded-lg shrink-0"
+              className="shrink-0"
             >
-              {copiedDiag ? <CheckIcon className="h-3.5 w-3.5 text-emerald-500" /> : <CopyIcon className="h-3.5 w-3.5" />}
+              {copiedDiag ? (
+                <CheckIcon data-icon="inline-start" className="text-success" />
+              ) : (
+                <CopyIcon data-icon="inline-start" />
+              )}
               {copiedDiag ? "Copied Report" : "Copy Diagnostic Report"}
             </Button>
-          </div>
-          <div className="p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
-            <div className="p-3 rounded-lg border border-border/60 bg-muted/20 space-y-1">
+          </CardHeader>
+          <CardContent className="p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+            <div className="p-3 rounded-lg border border-border bg-muted/20 flex flex-col gap-1">
               <span className="text-[10px] text-muted-foreground uppercase font-semibold">Engine Stack</span>
               <p className="font-medium text-foreground">Tauri 2.0 • Rust Bollard • Tokio</p>
             </div>
-            <div className="p-3 rounded-lg border border-border/60 bg-muted/20 space-y-1">
+            <div className="p-3 rounded-lg border border-border bg-muted/20 flex flex-col gap-1">
               <span className="text-[10px] text-muted-foreground uppercase font-semibold">Frontend Architecture</span>
               <p className="font-medium text-foreground">React 19 • TypeScript • Tailwind v4</p>
             </div>
-            <div className="p-3 rounded-lg border border-border/60 bg-muted/20 space-y-1">
+            <div className="p-3 rounded-lg border border-border bg-muted/20 flex flex-col gap-1">
               <span className="text-[10px] text-muted-foreground uppercase font-semibold">Engine Socket Path</span>
               <p className="font-mono text-foreground truncate">/var/run/docker.sock</p>
             </div>
-            <div className="p-3 rounded-lg border border-border/60 bg-muted/20 space-y-1">
+            <div className="p-3 rounded-lg border border-border bg-muted/20 flex flex-col gap-1">
               <span className="text-[10px] text-muted-foreground uppercase font-semibold">Server Version</span>
               <p className="font-mono text-foreground">{systemInfo?.server_version || "Unavailable"}</p>
             </div>
-            <div className="p-3 rounded-lg border border-border/60 bg-muted/20 space-y-1">
+            <div className="p-3 rounded-lg border border-border bg-muted/20 flex flex-col gap-1">
               <span className="text-[10px] text-muted-foreground uppercase font-semibold">Operating System</span>
               <p className="font-mono text-foreground">{systemInfo?.operating_system || "Linux"}</p>
             </div>
-            <div className="p-3 rounded-lg border border-border/60 bg-muted/20 space-y-1">
+            <div className="p-3 rounded-lg border border-border bg-muted/20 flex flex-col gap-1">
               <span className="text-[10px] text-muted-foreground uppercase font-semibold">Kernel Release</span>
               <p className="font-mono text-foreground truncate">{systemInfo?.kernel_version || "Linux Kernel"}</p>
             </div>
-          </div>
-        </div>
+          </CardContent>
+        </Card>
 
-        {/* Keyboard Shortcuts Cheat Sheet */}
-        <div className="rounded-xl border border-border/70 bg-card shadow-xs overflow-hidden">
-          <div className="p-6 pb-4 border-b border-border/50">
-            <h3 className="font-semibold text-base leading-none text-foreground flex items-center gap-2">
-              <KeyboardIcon className="h-4 w-4 text-primary" weight="fill" />
+        <Card>
+          <CardHeader className="border-b border-border pb-4">
+            <CardTitle className="flex items-center gap-2 text-sm">
+              <KeyboardIcon className="size-4 text-muted-foreground" weight="duotone" />
               Keyboard Navigation & Shortcuts
-            </h3>
-            <p className="text-xs text-muted-foreground mt-1.5">
+            </CardTitle>
+            <CardDescription className="text-xs">
               Essential keyboard shortcuts and navigation patterns for high productivity.
-            </p>
-          </div>
-          <div className="p-6">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-              <div className="flex items-center justify-between p-2.5 rounded-lg border border-border/50 bg-muted/20">
-                <span className="text-muted-foreground">Focus Filter / Search Input</span>
-                <kbd className="px-2 py-0.5 rounded bg-muted font-mono font-semibold text-[11px] border border-border/70">
-                  Tab
-                </kbd>
-              </div>
-              <div className="flex items-center justify-between p-2.5 rounded-lg border border-border/50 bg-muted/20">
-                <span className="text-muted-foreground">Toggle Checkbox Selection</span>
-                <kbd className="px-2 py-0.5 rounded bg-muted font-mono font-semibold text-[11px] border border-border/70">
-                  Space
-                </kbd>
-              </div>
-              <div className="flex items-center justify-between p-2.5 rounded-lg border border-border/50 bg-muted/20">
-                <span className="text-muted-foreground">Close Active Modal or Sheet</span>
-                <kbd className="px-2 py-0.5 rounded bg-muted font-mono font-semibold text-[11px] border border-border/70">
-                  Esc
-                </kbd>
-              </div>
-              <div className="flex items-center justify-between p-2.5 rounded-lg border border-border/50 bg-muted/20">
-                <span className="text-muted-foreground">Refresh Docker Engine State</span>
-                <kbd className="px-2 py-0.5 rounded bg-muted font-mono font-semibold text-[11px] border border-border/70">
-                  Header Button
-                </kbd>
-              </div>
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="p-5 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div className="flex items-center justify-between p-2.5 rounded-lg border border-border bg-muted/20">
+              <span className="text-muted-foreground">Open Quick Command Palette</span>
+              <Kbd>Ctrl + K</Kbd>
             </div>
-          </div>
-        </div>
+            <div className="flex items-center justify-between p-2.5 rounded-lg border border-border bg-muted/20">
+              <span className="text-muted-foreground">Collapse / Expand Sidebar</span>
+              <Kbd>Ctrl + B</Kbd>
+            </div>
+            <div className="flex items-center justify-between p-2.5 rounded-lg border border-border bg-muted/20">
+              <span className="text-muted-foreground">Focus Filter / Search Input</span>
+              <Kbd>Tab</Kbd>
+            </div>
+            <div className="flex items-center justify-between p-2.5 rounded-lg border border-border bg-muted/20">
+              <span className="text-muted-foreground">Close Active Modal or Sheet</span>
+              <Kbd>Esc</Kbd>
+            </div>
+          </CardContent>
+        </Card>
 
-        {/* Troubleshooting Common Issues */}
-        <div className="rounded-xl border border-border/70 bg-card shadow-xs overflow-hidden">
-          <div className="p-6 pb-4 border-b border-border/50">
-            <h3 className="font-semibold text-base leading-none text-foreground flex items-center gap-2">
-              <QuestionIcon className="h-4 w-4 text-primary" weight="fill" />
+        <Card>
+          <CardHeader className="border-b border-border pb-4">
+            <CardTitle className="flex items-center gap-2 text-sm">
+              <QuestionIcon className="size-4 text-muted-foreground" weight="duotone" />
               Troubleshooting Common Docker Issues
-            </h3>
-            <p className="text-xs text-muted-foreground mt-1.5">
+            </CardTitle>
+            <CardDescription className="text-xs">
               Quick fixes and diagnostic commands for common daemon and networking problems.
-            </p>
-          </div>
-          <div className="p-6 space-y-4">
-            <div className="p-4 rounded-xl border border-border/60 bg-muted/20 space-y-2">
-              <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
-                <span className="w-1.5 h-1.5 rounded-full bg-primary" />
-                Issue: Cannot connect to the Docker daemon at unix:///var/run/docker.sock
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="p-5 flex flex-col gap-3">
+            {[
+              {
+                title: "Issue: Cannot connect to the Docker daemon at unix:///var/run/docker.sock",
+                desc: "The Docker background daemon service is stopped. Start or enable the systemd service:",
+                cmd: "sudo systemctl start docker && sudo systemctl enable docker",
+                copyCmd: "sudo systemctl start docker && sudo systemctl enable docker",
+              },
+              {
+                title: "Issue: Permission denied while attempting to connect to the Docker daemon",
+                desc: "Your current Linux user does not belong to the docker usergroup:",
+                cmd: "sudo usermod -aG docker $USER && newgrp docker",
+                copyCmd: "sudo usermod -aG docker $USER && newgrp docker",
+              },
+              {
+                title: "Issue: Bind for 0.0.0.0:<PORT> failed: port is already allocated",
+                desc: "Another process or container is currently binding the desired host port:",
+                cmd: "sudo lsof -i :<PORT> || sudo ss -tulpn | grep :<PORT>",
+                copyCmd: "sudo lsof -i :8080 || sudo ss -tulpn | grep :8080",
+              },
+            ].map((item) => (
+              <div key={item.title} className="p-3.5 rounded-lg border border-border bg-muted/20 flex flex-col gap-1.5">
+                <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
+                  <span className="size-1.5 rounded-full bg-info shrink-0" />
+                  {item.title}
+                </div>
+                <p className="text-xs text-muted-foreground">{item.desc}</p>
+                <div className="flex items-center justify-between px-2.5 py-1.5 rounded-md bg-terminal text-terminal-foreground font-mono text-[11px] border border-terminal-border">
+                  <code>{item.cmd}</code>
+                  <Button
+                    variant="ghost"
+                    size="icon-xs"
+                    onClick={() => {
+                      navigator.clipboard.writeText(item.copyCmd);
+                      toast.success("Command copied!");
+                    }}
+                    title="Copy command"
+                  >
+                    <CopyIcon />
+                  </Button>
+                </div>
               </div>
-              <p className="text-xs text-muted-foreground">
-                The Docker background daemon service is stopped. Start or enable the systemd service:
-              </p>
-              <div className="flex items-center justify-between p-2 rounded-lg bg-background font-mono text-[11px] border border-border/60">
-                <code>sudo systemctl start docker && sudo systemctl enable docker</code>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-6 w-6 p-0"
-                  onClick={() => {
-                    navigator.clipboard.writeText("sudo systemctl start docker && sudo systemctl enable docker");
-                    toast.success("Command copied!");
-                  }}
-                  title="Copy command"
-                >
-                  <CopyIcon className="h-3 w-3" />
-                </Button>
-              </div>
-            </div>
+            ))}
+          </CardContent>
+        </Card>
 
-            <div className="p-4 rounded-xl border border-border/60 bg-muted/20 space-y-2">
-              <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
-                <span className="w-1.5 h-1.5 rounded-full bg-primary" />
-                Issue: Permission denied while attempting to connect to the Docker daemon
-              </div>
-              <p className="text-xs text-muted-foreground">
-                Your current Linux user does not belong to the <code>docker</code> usergroup:
-              </p>
-              <div className="flex items-center justify-between p-2 rounded-lg bg-background font-mono text-[11px] border border-border/60">
-                <code>sudo usermod -aG docker $USER && newgrp docker</code>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-6 w-6 p-0"
-                  onClick={() => {
-                    navigator.clipboard.writeText("sudo usermod -aG docker $USER && newgrp docker");
-                    toast.success("Command copied!");
-                  }}
-                  title="Copy command"
-                >
-                  <CopyIcon className="h-3 w-3" />
-                </Button>
-              </div>
-            </div>
-
-            <div className="p-4 rounded-xl border border-border/60 bg-muted/20 space-y-2">
-              <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
-                <span className="w-1.5 h-1.5 rounded-full bg-primary" />
-                Issue: Bind for 0.0.0.0:&lt;PORT&gt; failed: port is already allocated
-              </div>
-              <p className="text-xs text-muted-foreground">
-                Another process or container is currently binding the desired host port:
-              </p>
-              <div className="flex items-center justify-between p-2 rounded-lg bg-background font-mono text-[11px] border border-border/60">
-                <code>sudo lsof -i :&lt;PORT&gt; || sudo ss -tulpn | grep :&lt;PORT&gt;</code>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-6 w-6 p-0"
-                  onClick={() => {
-                    navigator.clipboard.writeText("sudo lsof -i :8080 || sudo ss -tulpn | grep :8080");
-                    toast.success("Command copied!");
-                  }}
-                  title="Copy command"
-                >
-                  <CopyIcon className="h-3 w-3" />
-                </Button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Helpful Resources & Quick Navigation */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <Button
             variant="outline"
             onClick={() => navigate("/logs")}
-            className="h-12 justify-start gap-2.5 rounded-xl border-border/70 bg-card/60 text-xs"
+            className="h-12 justify-start gap-2.5 px-3 text-xs"
           >
-            <TerminalWindowIcon className="h-4 w-4 text-primary shrink-0" />
+            <TerminalWindowIcon className="size-4 text-muted-foreground shrink-0" />
             <div className="text-left">
               <p className="font-semibold text-foreground">Daemon Logs</p>
               <p className="text-[10px] text-muted-foreground">Stream real-time log output</p>
@@ -1226,9 +1203,9 @@ export function AppSettings() {
           <Button
             variant="outline"
             onClick={() => navigate("/events")}
-            className="h-12 justify-start gap-2.5 rounded-xl border-border/70 bg-card/60 text-xs"
+            className="h-12 justify-start gap-2.5 px-3 text-xs"
           >
-            <PulseIcon className="h-4 w-4 text-primary shrink-0" />
+            <PulseIcon className="size-4 text-muted-foreground shrink-0" />
             <div className="text-left">
               <p className="font-semibold text-foreground">Docker Events</p>
               <p className="text-[10px] text-muted-foreground">Audit event stream buffer</p>
@@ -1238,9 +1215,9 @@ export function AppSettings() {
           <Button
             variant="outline"
             onClick={() => navigate("/system-info")}
-            className="h-12 justify-start gap-2.5 rounded-xl border-border/70 bg-card/60 text-xs"
+            className="h-12 justify-start gap-2.5 px-3 text-xs"
           >
-            <InfoIcon className="h-4 w-4 text-primary shrink-0" />
+            <InfoIcon className="size-4 text-muted-foreground shrink-0" />
             <div className="text-left">
               <p className="font-semibold text-foreground">System Info</p>
               <p className="text-[10px] text-muted-foreground">Inspect engine parameters</p>
@@ -1250,9 +1227,9 @@ export function AppSettings() {
           <Button
             variant="outline"
             onClick={() => window.open("https://docs.docker.com", "_blank")}
-            className="h-12 justify-start gap-2.5 rounded-xl border-border/70 bg-card/60 text-xs"
+            className="h-12 justify-start gap-2.5 px-3 text-xs"
           >
-            <BookOpenIcon className="h-4 w-4 text-primary shrink-0" />
+            <BookOpenIcon className="size-4 text-muted-foreground shrink-0" />
             <div className="text-left">
               <p className="font-semibold text-foreground">Official Docs</p>
               <p className="text-[10px] text-muted-foreground">Docker engine reference</p>
@@ -1261,24 +1238,27 @@ export function AppSettings() {
         </div>
       </div>
 
-      {/* Unified Targeted Resource Prune Confirmation Modal */}
       <AlertDialog open={!!activeConfirmation} onOpenChange={(open) => !open && setActiveConfirmation(null)}>
-        <AlertDialogContent className="rounded-xl border border-border shadow-xl max-w-md">
+        <AlertDialogContent className="max-w-md">
           <AlertDialogHeader>
             <AlertDialogTitle className="flex items-center gap-2 text-destructive">
-              <ShieldWarningIcon className="h-5 w-5" />
+              <ShieldWarningIcon className="size-5" />
               {activeConfirmation?.title}
             </AlertDialogTitle>
-            <AlertDialogDescription className="space-y-3 text-xs leading-relaxed text-muted-foreground pt-1">
-              <p>{activeConfirmation?.description}</p>
-              {activeConfirmation?.warningNotice && (
-                <span className="block font-medium text-foreground bg-muted/50 p-2.5 rounded-lg border border-border/60">
-                  {activeConfirmation.warningNotice}
-                </span>
-              )}
-              <div className="flex items-center gap-2 p-2 rounded-lg bg-background font-mono text-[11px] border border-border/60 text-foreground">
-                <span className="text-primary font-bold select-none">$</span>
-                <code className="truncate">{activeConfirmation?.command}</code>
+            <AlertDialogDescription asChild>
+              <div className="flex flex-col gap-3 text-xs leading-relaxed text-muted-foreground pt-1">
+                <p>{activeConfirmation?.description}</p>
+                {activeConfirmation?.warningNotice && (
+                  <Alert>
+                    <AlertDescription className="text-xs font-medium text-foreground">
+                      {activeConfirmation.warningNotice}
+                    </AlertDescription>
+                  </Alert>
+                )}
+                <div className="flex items-center gap-2 px-2.5 py-2 rounded-md bg-terminal font-mono text-[11px] border border-terminal-border text-terminal-foreground">
+                  <span className="text-info font-bold select-none">$</span>
+                  <code className="truncate">{activeConfirmation?.command}</code>
+                </div>
               </div>
             </AlertDialogDescription>
           </AlertDialogHeader>
@@ -1291,17 +1271,17 @@ export function AppSettings() {
                 e.preventDefault();
                 handleConfirmPrune();
               }}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90 text-xs gap-1.5"
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90 text-xs"
               disabled={isExecutingPrune}
             >
               {isExecutingPrune ? (
                 <>
-                  <SpinnerGapIcon className="h-3.5 w-3.5 animate-spin" />
+                  <Spinner data-icon="inline-start" />
                   Pruning...
                 </>
               ) : (
                 <>
-                  <TrashIcon className="h-3.5 w-3.5" />
+                  <TrashIcon data-icon="inline-start" />
                   Confirm & Prune
                 </>
               )}

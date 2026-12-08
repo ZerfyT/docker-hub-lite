@@ -2,7 +2,24 @@ import { useState, useEffect } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { FolderIcon, FileIcon, ArrowLeftIcon, ArrowClockwiseIcon, PencilSimpleIcon, FloppyDiskIcon, DownloadSimpleIcon, XIcon } from "@phosphor-icons/react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import { Spinner } from "@/components/ui/spinner";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/lib/utils";
+import {
+  FolderIcon,
+  FolderOpenIcon,
+  FileIcon,
+  ArrowLeftIcon,
+  ArrowClockwiseIcon,
+  PencilSimpleIcon,
+  FloppyDiskIcon,
+  DownloadSimpleIcon,
+  XIcon,
+  WarningCircleIcon,
+} from "@phosphor-icons/react";
 import { toast } from "sonner";
 
 interface FileEntry {
@@ -274,8 +291,18 @@ export function FilesTab({ containerId, isRunning }: { containerId: string, isRu
 
   if (!isRunning) {
     return (
-      <div className="flex h-full items-center justify-center border-t border-border/50 text-muted-foreground p-8">
-        Container must be running to browse files via exec.
+      <div className="flex h-full items-center justify-center bg-card p-6">
+        <Empty className="border-0">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <FolderOpenIcon />
+            </EmptyMedia>
+            <EmptyTitle>Filesystem Unavailable</EmptyTitle>
+            <EmptyDescription>
+              Start the container to browse or edit files inside it.
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
       </div>
     );
   }
@@ -283,53 +310,49 @@ export function FilesTab({ containerId, isRunning }: { containerId: string, isRu
   // File Viewer View
   if (activeFile) {
     return (
-      <div className="flex flex-col h-full w-full min-h-0 overflow-hidden relative rounded-b-md border-t border-border/50 bg-background">
-        <div className="flex items-center justify-between p-2 border-b bg-muted/20">
+      <div className="flex flex-col h-full w-full min-h-0 overflow-hidden relative bg-terminal text-terminal-foreground">
+        <div className="shrink-0 flex items-center justify-between px-3 py-2 border-b border-border bg-card gap-2">
           <div className="flex items-center gap-2 overflow-hidden">
             <Button variant="ghost" size="sm" onClick={() => setActiveFile(null)} disabled={fileActionLoading}>
-              <ArrowLeftIcon className="h-4 w-4 mr-1" /> Back
+              <ArrowLeftIcon data-icon="inline-start" /> Back
             </Button>
-            <div className="text-sm font-medium truncate text-muted-foreground">
+            <div className="text-xs font-mono truncate text-muted-foreground">
               {activeFile.path}
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
+            {fileActionLoading && <Spinner className="mr-1" />}
             {!isEditing ? (
               <>
                 <Button variant="outline" size="sm" onClick={() => setIsEditing(true)} disabled={fileActionLoading}>
-                  <PencilSimpleIcon className="h-4 w-4 mr-1" /> Edit
+                  <PencilSimpleIcon data-icon="inline-start" /> Edit
                 </Button>
                 <Button variant="outline" size="sm" onClick={downloadFile} disabled={fileActionLoading}>
-                  <DownloadSimpleIcon className="h-4 w-4 mr-1" /> Download
+                  <DownloadSimpleIcon data-icon="inline-start" /> Download
                 </Button>
               </>
             ) : (
               <>
                 <Button variant="ghost" size="sm" onClick={() => { setIsEditing(false); setEditContent(activeFile.content); }} disabled={fileActionLoading}>
-                  <XIcon className="h-4 w-4 mr-1" /> Cancel
+                  <XIcon data-icon="inline-start" /> Cancel
                 </Button>
                 <Button variant="default" size="sm" onClick={saveFile} disabled={fileActionLoading}>
-                  <FloppyDiskIcon className="h-4 w-4 mr-1" /> Save
+                  <FloppyDiskIcon data-icon="inline-start" /> Save
                 </Button>
               </>
             )}
           </div>
         </div>
-        <ScrollArea className="flex-1 w-full h-full bg-zinc-950">
-          {fileActionLoading && (
-            <div className="absolute inset-0 bg-background/50 flex items-center justify-center z-10 backdrop-blur-sm">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-            </div>
-          )}
+        <ScrollArea className="flex-1 w-full min-h-0 bg-terminal">
           {isEditing ? (
-            <textarea
-              className="w-full h-full min-h-[500px] bg-zinc-950 text-neutral-200 p-4 font-mono text-[13px] leading-relaxed resize-none focus:outline-none focus:ring-0 border-0"
+            <Textarea
+              className="w-full h-full min-h-[460px] bg-terminal text-terminal-foreground p-4 font-mono text-xs leading-relaxed resize-none focus-visible:ring-0 border-0 rounded-none"
               value={editContent}
               onChange={(e) => setEditContent(e.target.value)}
               spellCheck={false}
             />
           ) : (
-            <div className="p-4 font-mono text-[13px] leading-relaxed text-neutral-200 whitespace-pre-wrap break-words">
+            <div className="p-4 font-mono text-xs leading-relaxed text-terminal-foreground whitespace-pre-wrap break-words select-text">
               {activeFile.content}
             </div>
           )}
@@ -340,71 +363,92 @@ export function FilesTab({ containerId, isRunning }: { containerId: string, isRu
 
   // Directory Browser View
   return (
-    <div className="flex flex-col h-full w-full min-h-0 overflow-hidden relative rounded-b-md border-t border-border/50">
-      <div className="flex items-center gap-2 p-2 border-b bg-muted/20">
-        <Button variant="ghost" size="icon" onClick={handleNavigateUp} disabled={currentPath === "/" || loading}>
-          <ArrowLeftIcon className="h-4 w-4" />
+    <div className="flex flex-col h-full w-full min-h-0 overflow-hidden relative bg-card">
+      <div className="shrink-0 flex items-center gap-1.5 px-3 py-2 border-b border-border bg-card">
+        <Button variant="ghost" size="icon-sm" onClick={handleNavigateUp} disabled={currentPath === "/" || loading} title="Up one directory">
+          <ArrowLeftIcon />
         </Button>
-        <Button variant="ghost" size="icon" onClick={() => fetchFiles(currentPath)} disabled={loading}>
-          <ArrowClockwiseIcon className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+        <Button variant="ghost" size="icon-sm" onClick={() => fetchFiles(currentPath)} disabled={loading} title="Refresh directory">
+          <ArrowClockwiseIcon className={cn(loading && "animate-spin")} />
         </Button>
-        <div className="flex-1 text-sm bg-background p-1.5 px-3 rounded-md border min-h-[32px] flex items-center overflow-x-auto truncate">
+        <div className="flex-1 text-xs font-mono bg-muted/40 px-2.5 h-7 rounded-md border border-border flex items-center overflow-x-auto truncate text-foreground">
           {currentPath}
         </div>
+        {fileActionLoading && <Spinner className="ml-1" />}
       </div>
 
-      <ScrollArea className="flex-1 w-full h-full bg-card">
-        {fileActionLoading && (
-          <div className="absolute inset-0 bg-background/50 flex items-center justify-center z-10 backdrop-blur-sm">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-          </div>
-        )}
+      <ScrollArea className="flex-1 w-full min-h-0 bg-card">
         {error ? (
-          <div className="p-4 text-red-500 text-sm">{error}</div>
-        ) : (
-          <div className="w-full text-sm pb-4 min-w-[750px] overflow-x-auto">
-            <div className="grid grid-cols-[auto_1fr_100px_80px_100px_120px_140px] gap-4 p-2 border-b text-muted-foreground font-semibold px-4 sticky top-0 bg-card z-10 shadow-sm">
-              <div className="w-6"></div>
-              <div>Name</div>
-              <div>Size</div>
-              <div>Type</div>
-              <div>Perms</div>
-              <div>Owner</div>
-              <div>Modified</div>
-            </div>
-            {files.map((f, i) => (
-              <div
-                key={i}
-                className={`grid grid-cols-[auto_1fr_100px_80px_100px_120px_140px] gap-4 p-2 px-4 border-b border-border/40 hover:bg-muted/40 transition-colors cursor-pointer`}
-                onClick={() => handleNavigateIn(f.name, f.isDirectory, f.isSymlink)}
-              >
-                <div className="flex items-center justify-center w-6">
-                  {f.isDirectory ? <FolderIcon className="h-4 w-4 text-primary" weight="fill" /> : <FileIcon className="h-4 w-4 text-muted-foreground" />}
-                </div>
-                <div className={`truncate ${f.isDirectory ? 'font-medium text-foreground' : 'text-muted-foreground font-medium'}`}>
-                  {f.name} {f.symlinkTarget && <span className="text-muted-foreground/60 font-normal">→ {f.symlinkTarget}</span>}
-                </div>
-                <div className="text-muted-foreground text-xs flex items-center">
-                  {formatSize(f.size, f.isDirectory)}
-                </div>
-                <div className="text-muted-foreground text-xs flex items-center">
-                  {getFileType(f)}
-                </div>
-                <div className="text-muted-foreground text-xs flex items-center font-mono">
-                  {f.permissions}
-                </div>
-                <div className="text-muted-foreground text-xs flex items-center truncate">
-                  {f.owner}:{f.group}
-                </div>
-                <div className="text-muted-foreground text-xs flex items-center">
-                  {f.date} {f.time}
-                </div>
-              </div>
-            ))}
-            {files.length === 0 && !loading && (
-              <div className="p-8 text-center text-muted-foreground">Directory is empty</div>
-            )}
+          <div className="p-4">
+            <Alert variant="destructive">
+              <WarningCircleIcon />
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
           </div>
+        ) : files.length === 0 && !loading ? (
+          <div className="p-10">
+            <Empty className="border-0">
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <FolderOpenIcon />
+                </EmptyMedia>
+                <EmptyTitle>Directory is empty</EmptyTitle>
+                <EmptyDescription>No files or subdirectories at {currentPath}.</EmptyDescription>
+              </EmptyHeader>
+            </Empty>
+          </div>
+        ) : (
+          <Table>
+            <TableHeader className="bg-muted/60 sticky top-0 z-10">
+              <TableRow>
+                <TableHead className="w-9"></TableHead>
+                <TableHead className="min-w-[220px]">Name</TableHead>
+                <TableHead className="w-24">Size</TableHead>
+                <TableHead className="w-20">Type</TableHead>
+                <TableHead className="w-28">Perms</TableHead>
+                <TableHead className="w-32">Owner</TableHead>
+                <TableHead className="w-36">Modified</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {files.map((f, i) => (
+                <TableRow
+                  key={i}
+                  className="cursor-pointer border-border/60"
+                  onClick={() => handleNavigateIn(f.name, f.isDirectory, f.isSymlink)}
+                >
+                  <TableCell>
+                    {f.isDirectory ? (
+                      <FolderIcon className="size-4 text-info" weight="duotone" />
+                    ) : (
+                      <FileIcon className="size-4 text-muted-foreground" />
+                    )}
+                  </TableCell>
+                  <TableCell className={cn("truncate max-w-[280px]", f.isDirectory ? "font-medium text-foreground" : "text-muted-foreground")}>
+                    {f.name}
+                    {f.symlinkTarget && (
+                      <span className="text-muted-foreground/70 font-normal ml-1.5">→ {f.symlinkTarget}</span>
+                    )}
+                  </TableCell>
+                  <TableCell className="text-muted-foreground font-mono tabular-nums">
+                    {formatSize(f.size, f.isDirectory)}
+                  </TableCell>
+                  <TableCell className="text-muted-foreground">
+                    {getFileType(f)}
+                  </TableCell>
+                  <TableCell className="text-muted-foreground font-mono">
+                    {f.permissions}
+                  </TableCell>
+                  <TableCell className="text-muted-foreground truncate max-w-[120px]">
+                    {f.owner}:{f.group}
+                  </TableCell>
+                  <TableCell className="text-muted-foreground font-mono tabular-nums whitespace-nowrap">
+                    {f.date} {f.time}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
         )}
       </ScrollArea>
     </div>

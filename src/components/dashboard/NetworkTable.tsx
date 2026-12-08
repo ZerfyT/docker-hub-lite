@@ -26,9 +26,18 @@ import { DataTablePagination } from "./DataTablePagination";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Badge } from "@/components/ui/badge";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 
 export interface Network {
   Id: string;
@@ -105,12 +114,12 @@ export const NetworkTable = memo(function NetworkTable({ networks, onRefresh, se
       tabIndex={0}
       role="region"
       aria-label="Networks list"
-      className="rounded-xl border border-border/80 bg-card shadow-xs overflow-x-auto text-sm focus-visible:ring-1 focus-visible:ring-primary focus-visible:outline-none"
+      className="rounded-lg border border-border bg-card overflow-x-auto text-xs focus-visible:ring-1 focus-visible:ring-primary focus-visible:outline-none"
     >
       <Table>
-        <TableHeader className="bg-muted/90 sticky top-0 z-10">
-          <TableRow className="border-border/60 hover:bg-transparent">
-            <TableHead className="w-[44px] text-center pl-4">
+        <TableHeader className="bg-muted/60 sticky top-0 z-10">
+          <TableRow className="border-border hover:bg-transparent">
+            <TableHead className="w-[40px] text-center pl-3">
               <Checkbox
                 checked={allSelected ? true : someSelected ? "indeterminate" : false}
                 onCheckedChange={toggleAll}
@@ -118,27 +127,29 @@ export const NetworkTable = memo(function NetworkTable({ networks, onRefresh, se
                 aria-label="Select all custom networks"
               />
             </TableHead>
-            <TableHead className="font-semibold text-foreground min-w-[180px]">Name</TableHead>
-            <TableHead className="font-semibold text-foreground min-w-[140px]">Subnet & Gateway</TableHead>
-            <TableHead className="font-semibold text-foreground min-w-[100px]">Driver</TableHead>
-            <TableHead className="font-semibold text-foreground min-w-[100px]">Scope</TableHead>
-            <TableHead className="font-semibold text-foreground min-w-[100px]">Attachable</TableHead>
-            <TableHead className="text-right font-semibold text-foreground pr-4 min-w-[100px]">Actions</TableHead>
+            <TableHead className="min-w-[180px]">Name</TableHead>
+            <TableHead className="min-w-[140px]">Subnet & Gateway</TableHead>
+            <TableHead className="min-w-[100px]">Driver</TableHead>
+            <TableHead className="min-w-[100px]">Scope</TableHead>
+            <TableHead className="min-w-[100px]">Attachable</TableHead>
+            <TableHead className="text-right pr-3 min-w-[90px]">Actions</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {networks.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={7} className="py-12 text-center">
-                <div className="flex flex-col items-center justify-center gap-2 max-w-sm mx-auto">
-                  <div className="h-10 w-10 rounded-full bg-muted flex items-center justify-center text-muted-foreground border border-border/60">
-                    <NetworkIcon className="h-5 w-5" />
-                  </div>
-                  <p className="text-sm font-semibold text-foreground">No networks found</p>
-                  <p className="text-xs text-muted-foreground">
-                    Create custom bridge networks to isolate containers.
-                  </p>
-                </div>
+            <TableRow className="hover:bg-transparent">
+              <TableCell colSpan={7} className="py-10">
+                <Empty className="border-0 p-4">
+                  <EmptyHeader>
+                    <EmptyMedia variant="icon">
+                      <NetworkIcon />
+                    </EmptyMedia>
+                    <EmptyTitle>No networks found</EmptyTitle>
+                    <EmptyDescription>
+                      Create custom bridge networks to isolate containers.
+                    </EmptyDescription>
+                  </EmptyHeader>
+                </Empty>
               </TableCell>
             </TableRow>
           ) : (
@@ -149,20 +160,20 @@ export const NetworkTable = memo(function NetworkTable({ networks, onRefresh, se
               const subnet = net.IPAM?.Config?.[0]?.Subnet || "-";
 
               return (
-                <TableRow key={net.Id} className={`hover:bg-muted/30 transition-colors group ${!isBuiltin ? 'cursor-pointer' : ''} ${isSelected ? "bg-primary/5" : ""}`} onClick={(e) => toggleSelection(e, net.Id, isBuiltin)}>
-                  <TableCell className="pl-4" onClick={(e) => toggleSelection(e, net.Id, isBuiltin)}>
+                <TableRow key={net.Id} className={`group border-border/60 ${!isBuiltin ? 'cursor-pointer' : ''} ${isSelected ? "bg-primary/8 hover:bg-primary/12" : ""}`} onClick={(e) => toggleSelection(e, net.Id, isBuiltin)}>
+                  <TableCell className="pl-3" onClick={(e) => toggleSelection(e, net.Id, isBuiltin)}>
                     <Checkbox checked={isSelected} className={isBuiltin ? "opacity-50" : "pointer-events-none"} disabled={isBuiltin} />
                   </TableCell>
-                  <TableCell className="font-medium border-l border-transparent">
-                    <div className="flex flex-col">
-                      <div className="flex items-center">
-                        {net.Name}
-                        {isBuiltin && <span className="ml-2 text-[10px] uppercase bg-muted text-muted-foreground px-1.5 py-0.5 rounded-sm">Built-in</span>}
+                  <TableCell className="font-medium">
+                    <div className="flex flex-col gap-0.5">
+                      <div className="flex items-center gap-2">
+                        <span className="font-semibold text-foreground">{net.Name}</span>
+                        {isBuiltin && <Badge variant="secondary" className="text-[10px] uppercase">Built-in</Badge>}
                       </div>
-                      <span className="text-[10px] text-muted-foreground">{shortId}</span>
+                      <span className="text-[11px] font-mono tabular-nums text-muted-foreground">{shortId}</span>
                     </div>
                   </TableCell>
-                  <TableCell className="text-muted-foreground">
+                  <TableCell className="text-muted-foreground font-mono tabular-nums">
                     <span className="cursor-pointer hover:text-primary transition-colors" onClick={(e) => { e.stopPropagation(); navigator.clipboard.writeText(subnet); toast.success("Subnet Copied!"); }} title="Copy Subnet">
                       {subnet}
                     </span>
@@ -173,38 +184,40 @@ export const NetworkTable = memo(function NetworkTable({ networks, onRefresh, se
                   <TableCell className="text-muted-foreground">
                     {net.Scope}
                   </TableCell>
-                  <TableCell className="text-muted-foreground">
+                  <TableCell>
                     {net.Attachable ? (
-                      <span className="text-[10px] bg-green-500/10 text-green-500 px-2 py-1 rounded-full uppercase font-medium tracking-wider">Yes</span>
+                      <Badge variant="success">Yes</Badge>
                     ) : (
-                      <span className="text-[10px] bg-muted text-muted-foreground px-2 py-1 rounded-full uppercase font-medium tracking-wider">No</span>
+                      <Badge variant="secondary">No</Badge>
                     )}
                   </TableCell>
-                  <TableCell className="text-right pr-4">
+                  <TableCell className="text-right pr-3">
                     <div className="flex justify-end gap-1" onClick={e => e.stopPropagation()}>
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground">
-                            <DotsThreeVertical className="h-5 w-5" />
+                          <Button variant="ghost" size="icon-sm" className="text-muted-foreground">
+                            <DotsThreeVertical />
                           </Button>
                         </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-56">
-                          <DropdownMenuItem onClick={() => copyId(net.Id)}>
-                            <CopyIcon className="mr-2 h-4 w-4" /> Copy ID
-                          </DropdownMenuItem>
-                          {subnet !== "-" && (
-                            <DropdownMenuItem onClick={async () => {
-                              await navigator.clipboard.writeText(subnet);
-                              toast.success("Subnet copied!");
-                            }}>
-                              <NetworkIcon className="mr-2 h-4 w-4" /> Copy Subnet
+                        <DropdownMenuContent align="end" className="w-52">
+                          <DropdownMenuGroup>
+                            <DropdownMenuItem onClick={() => copyId(net.Id)}>
+                              <CopyIcon /> Copy ID
                             </DropdownMenuItem>
-                          )}
-                          {!isBuiltin && (
-                            <DropdownMenuItem className="text-red-600 focus:text-red-600" onClick={() => setNetworkToDelete(net.Id)}>
-                              <TrashIcon className="mr-2 h-4 w-4" /> Delete network
-                            </DropdownMenuItem>
-                          )}
+                            {subnet !== "-" && (
+                              <DropdownMenuItem onClick={async () => {
+                                await navigator.clipboard.writeText(subnet);
+                                toast.success("Subnet copied!");
+                              }}>
+                                <NetworkIcon /> Copy Subnet
+                              </DropdownMenuItem>
+                            )}
+                            {!isBuiltin && (
+                              <DropdownMenuItem variant="destructive" onClick={() => setNetworkToDelete(net.Id)}>
+                                <TrashIcon /> Delete network
+                              </DropdownMenuItem>
+                            )}
+                          </DropdownMenuGroup>
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </div>

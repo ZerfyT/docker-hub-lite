@@ -30,14 +30,14 @@ export function TableActionsBar({
   totalCount,
 }: TableActionsBarProps) {
   return (
-    <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 p-2 rounded-xl border border-border/70 bg-card shadow-2xs">
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1">
+    <div className="flex flex-col md:flex-row md:items-center justify-between gap-2.5 p-2 rounded-lg border border-border bg-card">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1">
         <div className="relative w-full max-w-sm">
-          <MagnifyingGlassIcon className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground pointer-events-none" />
+          <MagnifyingGlassIcon className="absolute left-2.5 top-2 size-4 text-muted-foreground pointer-events-none" />
           <Input
             type="text"
             placeholder={searchPlaceholder || `Filter ${itemName}...`}
-            className="pl-9 pr-8 bg-background border-border/80 focus-visible:ring-1 focus-visible:ring-primary h-9 text-xs rounded-lg"
+            className="pl-8 pr-8 bg-background h-8 text-xs"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
@@ -45,40 +45,39 @@ export function TableActionsBar({
             <button
               type="button"
               onClick={() => setSearchQuery("")}
-              className="absolute right-2.5 top-2.5 text-muted-foreground hover:text-foreground p-0.5 rounded transition-colors"
+              className="absolute right-2 top-1.5 text-muted-foreground hover:text-foreground p-0.5 rounded transition-colors"
               title="Clear search"
             >
-              <XIcon className="h-3.5 w-3.5" />
+              <XIcon className="size-3.5" />
             </button>
           )}
         </div>
         {extraFilters}
       </div>
 
-      <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
+      <div className="flex items-center justify-between sm:justify-end gap-2.5 shrink-0">
         {selectedCount && selectedCount > 0 ? (
-          <div className="flex items-center gap-2 bg-primary/10 border border-primary/20 px-2.5 py-1 rounded-lg">
-            <span className="text-xs text-primary font-medium font-mono">
+          <div className="flex items-center gap-2 bg-primary/10 border border-primary/20 px-2 py-1 rounded-md">
+            <span className="text-xs text-primary font-medium font-mono tabular-nums">
               {selectedCount} selected
             </span>
             {onDelete && (
               <Button
-                size="icon"
+                size="icon-xs"
                 variant="destructive"
-                className="h-7 w-7 rounded-md"
                 onClick={onDelete}
                 title="Delete selected"
               >
-                <TrashIcon className="h-3.5 w-3.5" />
+                <TrashIcon />
               </Button>
             )}
             {extraBulkActions}
           </div>
         ) : null}
 
-        <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+        <div className="flex items-center gap-1.5 text-xs text-muted-foreground tabular-nums">
           <span>Showing</span>
-          <Badge variant="outline" className="font-mono text-[11px] px-1.5 py-0 border-border/60">
+          <Badge variant="outline" className="font-mono text-[11px] px-1.5 py-0">
             {filteredCount}
           </Badge>
           <span>of {totalCount}</span>

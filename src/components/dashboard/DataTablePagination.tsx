@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/button";
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
   SelectTrigger,
   SelectValue,
@@ -23,8 +24,8 @@ export function DataTablePagination({
   setCurrentPage,
 }: DataTablePaginationProps) {
   return (
-    <div className="flex flex-col sm:flex-row items-center justify-between px-4 py-3 border-t gap-4 sm:gap-0 bg-background">
-      <div className="flex items-center gap-2 text-sm text-muted-foreground">
+    <div className="flex flex-col sm:flex-row items-center justify-between px-3 py-2 border-t border-border gap-3 sm:gap-0 bg-card text-xs text-muted-foreground tabular-nums">
+      <div className="flex items-center gap-2">
         <span>Rows per page</span>
         <Select
           value={pageSize.toString()}
@@ -33,26 +34,28 @@ export function DataTablePagination({
             setCurrentPage(1);
           }}
         >
-          <SelectTrigger className="h-8 w-[70px]">
+          <SelectTrigger size="sm" className="w-[68px] text-xs">
             <SelectValue placeholder={pageSize} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="10">10</SelectItem>
-            <SelectItem value="20">20</SelectItem>
-            <SelectItem value="50">50</SelectItem>
-            <SelectItem value="100">100</SelectItem>
+            <SelectGroup>
+              <SelectItem value="10">10</SelectItem>
+              <SelectItem value="20">20</SelectItem>
+              <SelectItem value="50">50</SelectItem>
+              <SelectItem value="100">100</SelectItem>
+            </SelectGroup>
           </SelectContent>
         </Select>
       </div>
-      <div className="flex items-center gap-4 text-sm text-muted-foreground">
+      <div className="flex items-center gap-3">
         <div>
           Page {currentPage} of {totalPages}
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
           <Button
             variant="outline"
             size="sm"
-            className="h-8 px-3 text-xs"
+            className="h-7 px-2.5 text-xs"
             onClick={() => setCurrentPage(p => Math.max(1, typeof p === 'number' ? p - 1 : p - 1))}
             disabled={currentPage === 1}
           >
@@ -61,7 +64,7 @@ export function DataTablePagination({
           <Button
             variant="outline"
             size="sm"
-            className="h-8 px-3 text-xs"
+            className="h-7 px-2.5 text-xs"
             onClick={() => setCurrentPage(p => Math.min(totalPages, typeof p === 'number' ? p + 1 : p + 1))}
             disabled={currentPage === totalPages}
           >

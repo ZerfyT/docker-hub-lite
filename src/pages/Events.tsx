@@ -5,6 +5,14 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { TableActionsBar } from "@/components/dashboard/TableActionsBar";
 import { ActivityIcon, PauseIcon, PlayIcon, TrashIcon } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 
 export function Events() {
   const [events, setEvents] = useState<any[]>([]);
@@ -42,34 +50,34 @@ export function Events() {
     );
   });
 
-  const getActionColor = (action: string) => {
+  const getActionVariant = (action: string): "success" | "destructive" | "info" | "secondary" => {
     switch (action) {
       case "start":
       case "create":
       case "connect":
-        return "bg-emerald-500/10 text-emerald-500 border-emerald-500/20";
+        return "success";
       case "die":
       case "kill":
       case "stop":
       case "destroy":
       case "disconnect":
-        return "bg-destructive/10 text-destructive border-destructive/20";
+        return "destructive";
       case "pull":
       case "push":
-        return "bg-blue-500/10 text-blue-500 border-blue-500/20";
+        return "info";
       default:
-        return "bg-muted text-muted-foreground border-border/50";
+        return "secondary";
     }
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-2xl font-bold tracking-tight text-foreground">
+          <h2 className="text-xl font-semibold tracking-tight text-foreground">
             Event Stream
           </h2>
-          <p className="text-sm text-muted-foreground mt-0.5">
+          <p className="text-xs text-muted-foreground mt-0.5">
             Real-time audit log of Docker daemon lifecycle events, image pulls, and state changes.
           </p>
         </div>
@@ -79,16 +87,15 @@ export function Events() {
             variant={isPaused ? "default" : "outline"}
             size="sm"
             onClick={() => setIsPaused(!isPaused)}
-            className="text-xs gap-1.5 h-8"
           >
             {isPaused ? (
               <>
-                <PlayIcon className="h-3.5 w-3.5 fill-current" />
+                <PlayIcon data-icon="inline-start" weight="fill" />
                 Resume Stream
               </>
             ) : (
               <>
-                <PauseIcon className="h-3.5 w-3.5 fill-current" />
+                <PauseIcon data-icon="inline-start" weight="fill" />
                 Pause Stream
               </>
             )}
@@ -97,44 +104,43 @@ export function Events() {
             variant="ghost"
             size="sm"
             onClick={() => setEvents([])}
-            className="text-xs gap-1.5 h-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+            className="text-muted-foreground hover:text-destructive hover:bg-destructive/10"
             title="Clear event buffer"
           >
-            <TrashIcon className="h-3.5 w-3.5" />
+            <TrashIcon data-icon="inline-start" />
             Clear
           </Button>
         </div>
       </div>
 
-      {/* Modern Telemetry Banner */}
       <div className="grid gap-3 sm:grid-cols-2">
-        <div className="rounded-xl border border-border/70 bg-card p-4 space-y-2">
+        <div className="rounded-lg border border-border bg-card p-3.5 flex flex-col gap-1.5">
           <div className="flex items-center justify-between text-xs text-muted-foreground font-medium">
             <span>Event Ingestion Stream</span>
-            <span className="font-mono text-foreground font-bold">{events.length} Buffered</span>
+            <span className="font-mono tabular-nums text-foreground font-semibold">{events.length} Buffered</span>
           </div>
-          <div className="flex items-center gap-3 text-xs font-mono">
+          <div className="flex items-center gap-2.5 text-xs font-mono">
             <span
               className={`inline-flex items-center gap-1.5 font-semibold ${
-                isPaused ? "text-amber-500" : "text-emerald-500"
+                isPaused ? "text-warning" : "text-success"
               }`}
             >
               <span
-                className={`w-1.5 h-1.5 rounded-full ${
-                  isPaused ? "bg-amber-500" : "bg-emerald-500"
+                className={`size-1.5 rounded-full ${
+                  isPaused ? "bg-warning" : "bg-success"
                 }`}
               />
               {isPaused ? "Paused" : "Live Streaming"}
             </span>
             <span className="text-muted-foreground/40">•</span>
-            <span className="text-muted-foreground">FIFO buffer (1,000 max)</span>
+            <span className="text-muted-foreground">FIFO buffer (500 max)</span>
           </div>
         </div>
 
-        <div className="rounded-xl border border-border/70 bg-card p-4 space-y-2">
+        <div className="rounded-lg border border-border bg-card p-3.5 flex flex-col gap-1.5">
           <div className="flex items-center justify-between text-xs text-muted-foreground font-medium">
             <span>Daemon Event Pipeline</span>
-            <span className="font-mono text-foreground font-bold">docker.events()</span>
+            <span className="font-mono text-foreground font-semibold">docker.events()</span>
           </div>
           <p className="text-xs text-muted-foreground">
             Subscribed to Bollard socket event channel for real-time reactivity
@@ -155,59 +161,57 @@ export function Events() {
         tabIndex={0}
         role="region"
         aria-label="Docker events stream"
-        className="rounded-xl border border-border/80 bg-card shadow-xs overflow-x-auto text-sm focus-visible:ring-1 focus-visible:ring-primary focus-visible:outline-none"
+        className="rounded-lg border border-border bg-card overflow-x-auto text-xs focus-visible:ring-1 focus-visible:ring-primary focus-visible:outline-none"
       >
         <Table>
-          <TableHeader className="bg-muted/90 sticky top-0 z-10">
-            <TableRow className="border-border/60 hover:bg-transparent">
-              <TableHead className="font-semibold text-foreground min-w-[160px]">Timestamp</TableHead>
-              <TableHead className="font-semibold text-foreground min-w-[100px]">Type</TableHead>
-              <TableHead className="font-semibold text-foreground min-w-[100px]">Action</TableHead>
-              <TableHead className="font-semibold text-foreground min-w-[180px]">Target Resource</TableHead>
-              <TableHead className="font-semibold text-foreground min-w-[240px]">Attributes</TableHead>
+          <TableHeader className="bg-muted/60 sticky top-0 z-10">
+            <TableRow className="border-border hover:bg-transparent">
+              <TableHead className="min-w-[140px]">Timestamp</TableHead>
+              <TableHead className="min-w-[100px]">Type</TableHead>
+              <TableHead className="min-w-[100px]">Action</TableHead>
+              <TableHead className="min-w-[180px]">Target Resource</TableHead>
+              <TableHead className="min-w-[240px]">Attributes</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {filteredEvents.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={5} className="py-12 text-center">
-                  <div className="flex flex-col items-center justify-center gap-2 max-w-sm mx-auto">
-                    <div className="h-10 w-10 rounded-full bg-muted flex items-center justify-center text-muted-foreground border border-border/60">
-                      <ActivityIcon className="h-5 w-5" />
-                    </div>
-                    <p className="text-sm font-semibold text-foreground">
-                      {events.length === 0 ? "Listening for Docker events..." : "No matching events"}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      Start, stop, or inspect containers to observe live engine broadcasts.
-                    </p>
-                  </div>
+              <TableRow className="hover:bg-transparent">
+                <TableCell colSpan={5} className="py-10">
+                  <Empty className="border-0 p-4">
+                    <EmptyHeader>
+                      <EmptyMedia variant="icon">
+                        <ActivityIcon />
+                      </EmptyMedia>
+                      <EmptyTitle>
+                        {events.length === 0 ? "Listening for Docker events..." : "No matching events"}
+                      </EmptyTitle>
+                      <EmptyDescription>
+                        Start, stop, or inspect containers to observe live engine broadcasts.
+                      </EmptyDescription>
+                    </EmptyHeader>
+                  </Empty>
                 </TableCell>
               </TableRow>
             ) : (
               filteredEvents.map((e, i) => (
                 <TableRow
                   key={i}
-                  className="font-mono text-xs hover:bg-muted/40 transition-colors border-border/50"
+                  className="font-mono text-xs border-border/60"
                 >
-                  <TableCell className="text-muted-foreground whitespace-nowrap">
+                  <TableCell className="text-muted-foreground tabular-nums whitespace-nowrap">
                     {new Date(
                       e.timeNano ? e.timeNano / 1000000 : e.time * 1000
                     ).toLocaleTimeString([], { hour12: false, hour: "2-digit", minute: "2-digit", second: "2-digit" })}
                   </TableCell>
                   <TableCell>
-                    <span className="uppercase text-[10px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground border border-border/50 tracking-wider">
+                    <Badge variant="outline" className="uppercase text-[10px] tracking-wider">
                       {e.Type}
-                    </span>
+                    </Badge>
                   </TableCell>
                   <TableCell>
-                    <span
-                      className={`uppercase text-[10px] px-1.5 py-0.5 rounded font-semibold border ${getActionColor(
-                        e.Action
-                      )}`}
-                    >
+                    <Badge variant={getActionVariant(e.Action)} className="uppercase text-[10px]">
                       {e.Action}
-                    </span>
+                    </Badge>
                   </TableCell>
                   <TableCell className="truncate max-w-[200px] font-semibold text-foreground" title={e.Actor?.ID}>
                     {e.Actor?.Attributes?.name || (e.Actor?.ID?.substring(0, 12) ?? "N/A")}

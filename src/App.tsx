@@ -1,6 +1,8 @@
 import { AppLayout } from "@/components/layout/AppLayout";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { Toaster } from "@/components/ui/sonner";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { Spinner } from "@/components/ui/spinner";
 import { useStore } from "@/store/useStore";
 import { useEffect, lazy, Suspense } from "react";
 
@@ -23,8 +25,8 @@ const AppSettings = lazy(() => import("@/pages/AppSettings").then((m) => ({ defa
 
 function RouteFallback() {
   return (
-    <div className="flex h-64 w-full flex-col items-center justify-center gap-3">
-      <div className="h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+    <div className="flex h-64 w-full flex-col items-center justify-center gap-2.5">
+      <Spinner className="size-5 text-muted-foreground" />
       <span className="text-xs text-muted-foreground font-mono">Loading module...</span>
     </div>
   );
@@ -49,8 +51,9 @@ function App() {
   }, [mode]);
 
   return (
-    <BrowserRouter>
-      <AppLayout>
+    <TooltipProvider delayDuration={200}>
+      <BrowserRouter>
+        <AppLayout>
         <Suspense fallback={<RouteFallback />}>
           <Routes>
             <Route path="/" element={<Navigate to="/dashboard" replace />} />
@@ -71,9 +74,10 @@ function App() {
             <Route path="/settings" element={<AppSettings />} />
           </Routes>
         </Suspense>
-      </AppLayout>
-      <Toaster />
-    </BrowserRouter>
+        </AppLayout>
+        <Toaster />
+      </BrowserRouter>
+    </TooltipProvider>
   );
 }
 

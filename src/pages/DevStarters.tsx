@@ -4,6 +4,7 @@ import { useStore } from "@/store/useStore";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   RocketLaunchIcon,
   DatabaseIcon,
@@ -174,50 +175,41 @@ export function DevStarters() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-2xl font-bold tracking-tight flex items-center gap-2 text-foreground">
-            <RocketLaunchIcon className="h-6 w-6 text-primary" weight="fill" />
+          <h2 className="text-xl font-semibold tracking-tight flex items-center gap-2 text-foreground">
+            <RocketLaunchIcon className="size-5 text-primary" weight="duotone" />
             Developer Starters Studio
           </h2>
-          <p className="text-muted-foreground text-sm mt-0.5">
+          <p className="text-muted-foreground text-xs mt-0.5">
             1-Click instant provisioning for isolated databases, caches, message brokers, and developer tooling.
           </p>
         </div>
 
-        <Badge variant="outline" className="font-mono text-xs px-2.5 py-1 w-fit border-border/70">
+        <Badge variant="outline" className="font-mono text-xs px-2.5 py-0.5 w-fit tabular-nums">
           {STARTERS.length} curated templates
         </Badge>
       </div>
 
-      {/* Category filters */}
-      <div className="flex items-center gap-1.5 p-1 bg-muted/60 rounded-xl border border-border/70 w-fit overflow-x-auto max-w-full">
-        {[
-          { id: "all", label: "All Templates", count: STARTERS.length },
-          { id: "database", label: "Databases", count: STARTERS.filter(s => s.category === "database").length },
-          { id: "cache", label: "Caches", count: STARTERS.filter(s => s.category === "cache").length },
-          { id: "queue", label: "Queues", count: STARTERS.filter(s => s.category === "queue").length },
-          { id: "tool", label: "Web & Testing", count: STARTERS.filter(s => s.category === "tool").length },
-        ].map((cat) => (
-          <button
-            key={cat.id}
-            type="button"
-            onClick={() => setSelectedCategory(cat.id)}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-              selectedCategory === cat.id
-                ? "bg-background text-foreground shadow-xs border border-border/60 font-semibold"
-                : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
-            }`}
-          >
-            <span>{cat.label}</span>
-            <span className="text-[10px] opacity-70 font-mono">({cat.count})</span>
-          </button>
-        ))}
-      </div>
+      <Tabs value={selectedCategory} onValueChange={setSelectedCategory} className="w-fit max-w-full">
+        <TabsList className="overflow-x-auto max-w-full">
+          {[
+            { id: "all", label: "All Templates", count: STARTERS.length },
+            { id: "database", label: "Databases", count: STARTERS.filter(s => s.category === "database").length },
+            { id: "cache", label: "Caches", count: STARTERS.filter(s => s.category === "cache").length },
+            { id: "queue", label: "Queues", count: STARTERS.filter(s => s.category === "queue").length },
+            { id: "tool", label: "Web & Testing", count: STARTERS.filter(s => s.category === "tool").length },
+          ].map((cat) => (
+            <TabsTrigger key={cat.id} value={cat.id} className="gap-1.5 text-xs">
+              <span>{cat.label}</span>
+              <span className="text-[10px] opacity-70 font-mono tabular-nums">({cat.count})</span>
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </Tabs>
 
-      {/* Grid of Starters */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
         {filteredStarters.map((starter) => {
           const runningContainer = getRunningContainer(starter);
           const isBusy = launchingId === starter.id;
@@ -225,26 +217,26 @@ export function DevStarters() {
           return (
             <Card
               key={starter.id}
-              className={`flex flex-col justify-between border rounded-xl shadow-xs bg-card transition-colors duration-150 hover:shadow-sm ${
+              className={`flex flex-col justify-between transition-colors duration-150 ${
                 runningContainer
-                  ? "border-emerald-500/40 hover:border-emerald-500/60"
-                  : "border-border/70 hover:border-primary/40"
+                  ? "border-success/40 hover:border-success/60"
+                  : "hover:border-primary/40"
               }`}
             >
-              <CardHeader className="pb-3">
+              <CardHeader className="pb-2.5">
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2.5">
-                    <div className="p-2.5 rounded-xl bg-primary/10 text-primary border border-primary/20 shadow-xs">
+                    <div className="size-8 rounded-lg bg-primary/10 text-primary border border-primary/20 flex items-center justify-center shrink-0">
                       {starter.category === "database" ? (
-                        <DatabaseIcon className="h-5 w-5" weight="fill" />
+                        <DatabaseIcon className="size-4" weight="duotone" />
                       ) : starter.category === "cache" ? (
-                        <HardDrivesIcon className="h-5 w-5" weight="fill" />
+                        <HardDrivesIcon className="size-4" weight="duotone" />
                       ) : (
-                        <StackIcon className="h-5 w-5" weight="fill" />
+                        <StackIcon className="size-4" weight="duotone" />
                       )}
                     </div>
                     <div>
-                      <CardTitle className="text-base font-semibold text-foreground">
+                      <CardTitle className="text-sm font-semibold text-foreground">
                         {starter.name}
                       </CardTitle>
                       <span className="text-[11px] font-mono text-muted-foreground">
@@ -271,7 +263,7 @@ export function DevStarters() {
                 </CardDescription>
               </CardHeader>
 
-              <CardContent className="space-y-3 pb-3">
+              <CardContent className="flex flex-col gap-3 pb-3">
                 {/* Port badge readout */}
                 <div className="flex items-center gap-1.5 flex-wrap">
                   <span className="text-[11px] font-medium text-muted-foreground">Port(s):</span>

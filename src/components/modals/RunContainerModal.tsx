@@ -10,15 +10,18 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Spinner } from "@/components/ui/spinner";
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { PlayIcon, PlusIcon, TrashIcon, SpinnerGapIcon, CaretDownIcon, CubeIcon } from "@phosphor-icons/react";
+import { PlayIcon, PlusIcon, TrashIcon, CaretDownIcon, CubeIcon } from "@phosphor-icons/react";
+import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { useStore } from "@/store/useStore";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -228,22 +231,21 @@ export function RunContainerModal({
     <Dialog open={open} onOpenChange={(v) => !loading && onOpenChange(v)}>
       <DialogContent className="sm:max-w-[620px] max-h-[85vh] flex flex-col p-0 overflow-hidden">
         <form onSubmit={handleRun} className="flex flex-col h-full overflow-hidden">
-          <DialogHeader className="p-6 pb-2">
-            <DialogTitle className="flex items-center gap-2">
-              <PlayIcon className="h-5 w-5 text-primary" weight="fill" />
+          <DialogHeader className="p-5 pb-2">
+            <DialogTitle className="flex items-center gap-2 text-base">
+              <PlayIcon className="size-4 text-muted-foreground" weight="fill" />
               Run New Container
             </DialogTitle>
-            <DialogDescription>
+            <DialogDescription className="text-xs">
               Configure and start a new container from a local or remote image.
             </DialogDescription>
           </DialogHeader>
 
-          <ScrollArea className="flex-1 px-6 py-2 overflow-y-auto max-h-[60vh]">
-            <div className="space-y-5 pb-6">
-              {/* Image & Name */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-2 relative" ref={imagePickerRef}>
-                  <Label htmlFor="image">Image Name</Label>
+          <ScrollArea className="flex-1 px-5 py-2 overflow-y-auto max-h-[60vh]">
+            <FieldGroup className="gap-4 pb-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <Field className="relative" ref={imagePickerRef}>
+                  <FieldLabel htmlFor="image">Image Name</FieldLabel>
                   <div className="relative flex items-center">
                     <Input
                       id="image"
@@ -259,7 +261,7 @@ export function RunContainerModal({
                       }}
                       onKeyDown={handleImageKeyDown}
                       autoComplete="off"
-                      className={localImageTags.length > 0 ? "pr-8" : ""}
+                      className={localImageTags.length > 0 ? "pr-8 font-mono text-xs" : "font-mono text-xs"}
                       required
                     />
                     {localImageTags.length > 0 && (
@@ -272,17 +274,18 @@ export function RunContainerModal({
                         aria-label="Toggle local images list"
                       >
                         <CaretDownIcon
-                          className={`h-3.5 w-3.5 transition-transform duration-150 ${
-                            showImageDropdown ? "rotate-180" : ""
-                          }`}
+                          className={cn(
+                            "size-3.5 transition-transform duration-150",
+                            showImageDropdown && "rotate-180"
+                          )}
                         />
                       </button>
                     )}
                   </div>
 
                   {showImageDropdown && filteredImageTags.length > 0 && (
-                    <div className="absolute z-50 left-0 right-0 top-full mt-1 bg-popover border border-border rounded-lg shadow-xl overflow-hidden max-h-52 overflow-y-auto">
-                      <div className="px-2.5 py-1 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider bg-muted/50 border-b border-border/50">
+                    <div className="absolute z-50 left-0 right-0 top-full mt-1 bg-popover border border-border rounded-lg shadow-lg overflow-hidden max-h-52 overflow-y-auto">
+                      <div className="px-2.5 py-1 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider bg-muted/60 border-b border-border">
                         Local Images ({filteredImageTags.length})
                       </div>
                       {filteredImageTags.map((tag, idx) => (
@@ -295,71 +298,69 @@ export function RunContainerModal({
                             setHighlightedIndex(-1);
                           }}
                           onMouseEnter={() => setHighlightedIndex(idx)}
-                          className={`w-full text-left px-2.5 py-1.5 text-xs font-mono flex items-center gap-2 transition-colors border-b border-border/30 last:border-0 ${
-                            highlightedIndex === idx
-                              ? "bg-primary/15 text-foreground"
-                              : "hover:bg-muted/60 text-foreground"
-                          }`}
+                          className={cn(
+                            "w-full text-left px-2.5 py-1.5 text-xs font-mono flex items-center gap-2 transition-colors border-b border-border/50 last:border-0",
+                            highlightedIndex === idx ? "bg-accent text-accent-foreground" : "hover:bg-muted/60 text-foreground"
+                          )}
                         >
-                          <CubeIcon className="h-3.5 w-3.5 text-primary shrink-0" />
+                          <CubeIcon className="size-3.5 text-muted-foreground shrink-0" />
                           <span className="truncate">{tag}</span>
                         </button>
                       ))}
                     </div>
                   )}
-                </div>
+                </Field>
 
-                <div className="space-y-2">
-                  <Label htmlFor="container-name">Container Name (Optional)</Label>
+                <Field>
+                  <FieldLabel htmlFor="container-name">Container Name (Optional)</FieldLabel>
                   <Input
                     id="container-name"
                     placeholder="e.g. my-app-db"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                   />
-                </div>
+                </Field>
               </div>
 
-              {/* Restart Policy */}
-              <div className="space-y-2">
-                <Label>Restart Policy</Label>
+              <Field>
+                <FieldLabel>Restart Policy</FieldLabel>
                 <Select value={restartPolicy} onValueChange={setRestartPolicy}>
                   <SelectTrigger className="w-full">
                     <SelectValue placeholder="Select restart policy" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="unless-stopped">Unless Stopped (Recommended)</SelectItem>
-                    <SelectItem value="always">Always</SelectItem>
-                    <SelectItem value="on-failure">On Failure</SelectItem>
-                    <SelectItem value="no">Never (No restart)</SelectItem>
+                    <SelectGroup>
+                      <SelectItem value="unless-stopped">Unless Stopped (Recommended)</SelectItem>
+                      <SelectItem value="always">Always</SelectItem>
+                      <SelectItem value="on-failure">On Failure</SelectItem>
+                      <SelectItem value="no">Never (No restart)</SelectItem>
+                    </SelectGroup>
                   </SelectContent>
                 </Select>
-              </div>
+              </Field>
 
-              {/* Port Mappings */}
-              <div className="space-y-2">
+              <Field>
                 <div className="flex items-center justify-between">
-                  <Label className="text-sm font-semibold">Port Forwarding</Label>
+                  <FieldLabel className="text-xs font-semibold">Port Forwarding</FieldLabel>
                   <Button
                     type="button"
                     variant="outline"
                     size="sm"
-                    className="h-7 text-xs gap-1"
                     onClick={addPort}
                   >
-                    <PlusIcon className="h-3.5 w-3.5" /> Add Port
+                    <PlusIcon data-icon="inline-start" /> Add Port
                   </Button>
                 </div>
                 {ports.length === 0 ? (
                   <p className="text-xs text-muted-foreground italic">No ports exposed.</p>
                 ) : (
-                  <div className="space-y-2">
+                  <div className="flex flex-col gap-2">
                     {ports.map((p, i) => (
                       <div key={i} className="flex items-center gap-2">
                         <Input
                           placeholder="Host Port (e.g. 8080)"
                           type="number"
-                          className="h-8 text-xs font-mono"
+                          className="font-mono text-xs"
                           value={p.hostPort}
                           onChange={(e) => updatePort(i, "hostPort", e.target.value)}
                         />
@@ -367,7 +368,7 @@ export function RunContainerModal({
                         <Input
                           placeholder="Container Port (e.g. 80)"
                           type="number"
-                          className="h-8 text-xs font-mono"
+                          className="font-mono text-xs"
                           value={p.containerPort}
                           onChange={(e) => updatePort(i, "containerPort", e.target.value)}
                         />
@@ -375,128 +376,126 @@ export function RunContainerModal({
                           value={p.protocol}
                           onValueChange={(val: "tcp" | "udp") => updatePort(i, "protocol", val)}
                         >
-                          <SelectTrigger className="h-8 w-24 text-xs">
+                          <SelectTrigger className="w-24 text-xs">
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="tcp">TCP</SelectItem>
-                            <SelectItem value="udp">UDP</SelectItem>
+                            <SelectGroup>
+                              <SelectItem value="tcp">TCP</SelectItem>
+                              <SelectItem value="udp">UDP</SelectItem>
+                            </SelectGroup>
                           </SelectContent>
                         </Select>
                         <Button
                           type="button"
                           variant="ghost"
-                          size="icon"
-                          className="h-8 w-8 text-muted-foreground hover:text-destructive shrink-0"
+                          size="icon-sm"
+                          className="text-muted-foreground hover:text-destructive shrink-0"
                           onClick={() => removePort(i)}
                         >
-                          <TrashIcon className="h-4 w-4" />
+                          <TrashIcon />
                         </Button>
                       </div>
                     ))}
                   </div>
                 )}
-              </div>
+              </Field>
 
-              {/* Environment Variables */}
-              <div className="space-y-2">
+              <Field>
                 <div className="flex items-center justify-between">
-                  <Label className="text-sm font-semibold">Environment Variables</Label>
+                  <FieldLabel className="text-xs font-semibold">Environment Variables</FieldLabel>
                   <Button
                     type="button"
                     variant="outline"
                     size="sm"
-                    className="h-7 text-xs gap-1"
                     onClick={addEnv}
                   >
-                    <PlusIcon className="h-3.5 w-3.5" /> Add Variable
+                    <PlusIcon data-icon="inline-start" /> Add Variable
                   </Button>
                 </div>
                 {envVars.length === 0 ? (
                   <p className="text-xs text-muted-foreground italic">No custom environment variables.</p>
                 ) : (
-                  <div className="space-y-2">
+                  <div className="flex flex-col gap-2">
                     {envVars.map((env, i) => (
                       <div key={i} className="flex items-center gap-2">
                         <Input
                           placeholder="KEY (e.g. POSTGRES_PASSWORD)"
-                          className="h-8 text-xs font-mono"
+                          className="font-mono text-xs"
                           value={env.key}
                           onChange={(e) => updateEnv(i, "key", e.target.value)}
                         />
                         <span className="text-muted-foreground">=</span>
                         <Input
                           placeholder="Value"
-                          className="h-8 text-xs font-mono"
+                          className="font-mono text-xs"
                           value={env.value}
                           onChange={(e) => updateEnv(i, "value", e.target.value)}
                         />
                         <Button
                           type="button"
                           variant="ghost"
-                          size="icon"
-                          className="h-8 w-8 text-muted-foreground hover:text-destructive shrink-0"
+                          size="icon-sm"
+                          className="text-muted-foreground hover:text-destructive shrink-0"
                           onClick={() => removeEnv(i)}
                         >
-                          <TrashIcon className="h-4 w-4" />
+                          <TrashIcon />
                         </Button>
                       </div>
                     ))}
                   </div>
                 )}
-              </div>
+              </Field>
 
-              {/* Volumes */}
-              <div className="space-y-2">
+              <Field>
                 <div className="flex items-center justify-between">
-                  <Label className="text-sm font-semibold">Volume / Bind Mounts</Label>
+                  <FieldLabel className="text-xs font-semibold">Volume / Bind Mounts</FieldLabel>
                   <Button
                     type="button"
                     variant="outline"
                     size="sm"
-                    className="h-7 text-xs gap-1"
                     onClick={addVolume}
                   >
-                    <PlusIcon className="h-3.5 w-3.5" /> Add Mount
+                    <PlusIcon data-icon="inline-start" /> Add Mount
                   </Button>
                 </div>
                 {volumes.length === 0 ? (
                   <p className="text-xs text-muted-foreground italic">No persistent volume mounts.</p>
                 ) : (
-                  <div className="space-y-2">
+                  <div className="flex flex-col gap-2">
                     {volumes.map((vol, i) => (
                       <div key={i} className="flex items-center gap-2">
                         <Input
                           placeholder="Host path or named volume"
-                          className="h-8 text-xs font-mono"
+                          className="font-mono text-xs"
                           value={vol.hostPath}
                           onChange={(e) => updateVolume(i, "hostPath", e.target.value)}
                         />
                         <span className="text-muted-foreground">&rarr;</span>
                         <Input
                           placeholder="Container path (e.g. /data)"
-                          className="h-8 text-xs font-mono"
+                          className="font-mono text-xs"
                           value={vol.containerPath}
                           onChange={(e) => updateVolume(i, "containerPath", e.target.value)}
                         />
                         <Button
                           type="button"
                           variant="ghost"
-                          size="icon"
-                          className="h-8 w-8 text-muted-foreground hover:text-destructive shrink-0"
+                          size="icon-sm"
+                          className="text-muted-foreground hover:text-destructive shrink-0"
                           onClick={() => removeVolume(i)}
                         >
-                          <TrashIcon className="h-4 w-4" />
+                          <TrashIcon />
                         </Button>
                       </div>
                     ))}
                   </div>
                 )}
-              </div>
-            </div>
+              </Field>
+            </FieldGroup>
           </ScrollArea>
 
-          <DialogFooter className="p-6 pt-3 border-t bg-muted/20">
+          <DialogFooter className="p-5 pt-3 border-t border-border bg-muted/20">
             <Button
               type="button"
               variant="outline"
@@ -505,8 +504,8 @@ export function RunContainerModal({
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={loading || !image.trim()} className="gap-2">
-              {loading && <SpinnerGapIcon className="h-4 w-4 animate-spin" />}
+            <Button type="submit" disabled={loading || !image.trim()}>
+              {loading && <Spinner data-icon="inline-start" />}
               {loading ? "Starting..." : "Run Container"}
             </Button>
           </DialogFooter>

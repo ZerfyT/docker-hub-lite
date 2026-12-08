@@ -89,17 +89,17 @@ export function EnvTab({ envList = [] }: EnvTabProps) {
             className="h-8 text-xs gap-1.5"
             onClick={() => setShowSecrets(!showSecrets)}
           >
-            {showSecrets ? <EyeSlashIcon className="h-4 w-4" /> : <EyeIcon className="h-4 w-4" />}
+            {showSecrets ? <EyeSlashIcon data-icon="inline-start" /> : <EyeIcon data-icon="inline-start" />}
             {showSecrets ? "Mask Secrets" : "Reveal Secrets"}
           </Button>
           <Button
             variant="outline"
             size="sm"
-            className="h-8 text-xs gap-1.5"
+            className="h-8 text-xs"
             onClick={copyEnvFile}
             disabled={parsedEnv.length === 0}
           >
-            <CopyIcon className="h-4 w-4" />
+            <CopyIcon data-icon="inline-start" />
             Copy as .env
           </Button>
         </div>
@@ -108,12 +108,12 @@ export function EnvTab({ envList = [] }: EnvTabProps) {
       <ScrollArea className="flex-1 w-full h-full">
         {filteredEnv.length === 0 ? (
           <div className="flex flex-col items-center justify-center p-12 text-muted-foreground">
-            <KeyIcon size={40} className="mb-2 opacity-20" />
-            <p className="text-sm">No environment variables found.</p>
+            <KeyIcon size={36} className="mb-2 opacity-20" />
+            <p className="text-xs">No environment variables found.</p>
           </div>
         ) : (
           <Table>
-            <TableHeader className="bg-muted/40 sticky top-0 z-10">
+            <TableHeader className="bg-muted/60 sticky top-0 z-10">
               <TableRow>
                 <TableHead className="w-1/3">Variable Name</TableHead>
                 <TableHead>Value</TableHead>
@@ -127,12 +127,12 @@ export function EnvTab({ envList = [] }: EnvTabProps) {
                   sensitive && !showSecrets ? "••••••••••••••••" : e.value || '""';
 
                 return (
-                  <TableRow key={i} className="font-mono text-xs hover:bg-muted/30">
+                  <TableRow key={i} className="font-mono text-xs">
                     <TableCell className="font-semibold text-primary">
                       <div className="flex items-center gap-1.5">
                         <span>{e.key}</span>
                         {sensitive && (
-                          <Badge variant="outline" className="text-[9px] uppercase px-1 py-0 h-4 text-amber-500 border-amber-500/30">
+                          <Badge variant="warning" className="text-[9px] uppercase px-1.5 py-0 h-4">
                             secret
                           </Badge>
                         )}
@@ -144,12 +144,12 @@ export function EnvTab({ envList = [] }: EnvTabProps) {
                     <TableCell className="text-right">
                       <Button
                         variant="ghost"
-                        size="icon"
-                        className="h-7 w-7 text-muted-foreground hover:text-foreground"
+                        size="icon-xs"
+                        className="text-muted-foreground hover:text-foreground"
                         onClick={() => copySingle(e.key, e.value)}
                         title="Copy variable"
                       >
-                        <CopyIcon className="h-3.5 w-3.5" />
+                        <CopyIcon />
                       </Button>
                     </TableCell>
                   </TableRow>

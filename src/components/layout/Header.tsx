@@ -1,4 +1,11 @@
 import { useState } from "react";
+import { Link, useLocation } from "react-router-dom";
+import {
+  ArrowsClockwiseIcon,
+  MagnifyingGlassIcon,
+  MoonIcon,
+  SunIcon,
+} from "@phosphor-icons/react";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -7,29 +14,63 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
-import { cn } from "@/lib/utils";
-import { useLocation } from "react-router-dom";
-import { useStore } from "@/store/useStore";
-import { Moon, Sun, ArrowsClockwise } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
+import { Kbd } from "@/components/ui/kbd";
+import { Separator } from "@/components/ui/separator";
+import { SidebarTrigger } from "@/components/ui/sidebar";
+import { StatusBadge } from "@/components/ui/status-badge";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { cn } from "@/lib/utils";
+import { useStore } from "@/store/useStore";
 import { toast } from "sonner";
 
-export function Header() {
+interface HeaderProps {
+  onOpenCommandPalette: () => void;
+}
+
+const ROUTE_TITLES: Record<string, string> = {
+  dashboard: "Dashboard",
+  containers: "Containers",
+  images: "Images",
+  volumes: "Volumes",
+  networks: "Networks",
+  stacks: "Compose Stacks",
+  starters: "Dev Starters",
+  ports: "Port Forwarding",
+  topology: "Network Map",
+  registries: "Registries",
+  events: "Event Log",
+  logs: "Logs",
+  "system-info": "System Info",
+  settings: "App Settings",
+};
+
+export function Header({ onOpenCommandPalette }: HeaderProps) {
   const dockerState = useStore((s) => s.dockerState);
   const dockerStateError = useStore((s) => s.dockerStateError);
+  const containers = useStore((s) => s.containers);
   const mode = useStore((s) => s.mode);
   const setMode = useStore((s) => s.setMode);
   const fetchFastData = useStore((s) => s.fetchFastData);
   const fetchSystemInfo = useStore((s) => s.fetchSystemInfo);
   const fetchSystemDf = useStore((s) => s.fetchSystemDf);
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const location = useLocation();
-  const pathName = location.pathname.split("/").filter(Boolean).pop() || "Dashboard";
-  const formattedPath = pathName.charAt(0).toUpperCase() + pathName.slice(1);
 
-  const toggleMode = () => {
-    setMode(mode === "dark" ? "light" : "dark");
-  };
+  const location = useLocation();
+  const segments = location.pathname.split("/").filter(Boolean);
+  const firstSeg = segments[0] || "dashboard";
+  const secondSeg = segments[1];
+
+  const isContainerDetail = firstSeg === "containers" && Boolean(secondSeg);
+  const matchedContainer = isContainerDetail
+    ? containers.find((c) => c.Id === secondSeg)
+    : undefined;
+  const containerLabel =
+    matchedContainer?.Names?.[0]?.replace(/^\//, "") ||
+    (secondSeg ? secondSeg.slice(0, 12) : "");
+
+  const currentTitle = ROUTE_TITLES[firstSeg] || firstSeg;
+  const isRunning = dockerState === "Running";
 
   const handleManualRefresh = async () => {
     setIsRefreshing(true);
@@ -43,76 +84,120 @@ export function Header() {
     }
   };
 
-  const isRunning = dockerState === "Running";
-
   return (
-    <header className="h-14 flex items-center justify-between px-6 border-b border-border/70 bg-background/95 sticky top-0 z-30 select-none">
-      <div className="flex items-center gap-4 flex-1">
-        <Breadcrumb>
-          <BreadcrumbList>
+    <header className="h-12 flex items-center justify-between px-4 border-b border-border bg-background sticky top-0 z-30 select-none shrink-0 gap-3">
+      <div className="flex items-center gap-2.5 flex-1 min-w-0">
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <SidebarTrigger className="size-7 text-muted-foreground hover:text-foreground" />
+          </TooltipTrigger>
+          <TooltipContent>Toggle Sidebar (Ctrl+B)</TooltipContent>
+        </Tooltip>
+
+        <Separator orientation="vertical" className="h-4" />
+
+        <Breadcrumb className="min-w-0">
+          <BreadcrumbList className="flex-nowrap">
             <BreadcrumbItem>
-              <BreadcrumbLink href="/" className="text-xs font-medium text-muted-foreground hover:text-foreground transition-colors">
-                Docker Lite
+              <BreadcrumbLink asChild>
+                <Link
+                  to="/dashboard"
+                  className="text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
+                >
+                  Docker Lite
+                </Link>
               </BreadcrumbLink>
             </BreadcrumbItem>
+
             <BreadcrumbSeparator className="text-muted-foreground/40" />
-            <BreadcrumbItem>
-              <BreadcrumbPage className="text-xs font-semibold text-foreground">
-                {formattedPath.replace("-", " ")}
-              </BreadcrumbPage>
-            </BreadcrumbItem>
+
+            {isContainerDetail ? (
+              <>
+                <BreadcrumbItem>
+                  <BreadcrumbLink asChild>
+                    <Link
+                      to="/containers"
+                      className="text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
+                    >
+                      Containers
+                    </Link>
+                  </BreadcrumbLink>
+                </BreadcrumbItem>
+                <BreadcrumbSeparator className="text-muted-foreground/40" />
+                <BreadcrumbItem className="min-w-0">
+                  <BreadcrumbPage className="text-xs font-semibold text-foreground truncate max-w-[220px]">
+                    {containerLabel}
+                  </BreadcrumbPage>
+                </BreadcrumbItem>
+              </>
+            ) : (
+              <BreadcrumbItem className="min-w-0">
+                <BreadcrumbPage className="text-xs font-semibold text-foreground truncate">
+                  {currentTitle}
+                </BreadcrumbPage>
+              </BreadcrumbItem>
+            )}
           </BreadcrumbList>
         </Breadcrumb>
       </div>
 
-      <div className="flex items-center justify-end gap-2.5 flex-1">
-        {/* Refresh button */}
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={handleManualRefresh}
-          disabled={isRefreshing}
-          className="h-8 w-8 p-0 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors"
-          title="Refresh Engine State"
-          aria-label="Refresh Engine State"
-        >
-          <ArrowsClockwise className={cn("h-4 w-4", isRefreshing && "animate-spin text-primary")} />
-        </Button>
-
-        {/* Dark/Light mode toggle */}
+      <div className="flex items-center justify-end gap-1.5 shrink-0">
         <Button
           variant="outline"
           size="sm"
-          onClick={toggleMode}
-          className="h-8 w-8 p-0 rounded-lg border border-border/70 bg-card hover:bg-muted font-medium text-muted-foreground hover:text-foreground transition-all"
-          title={`Switch to ${mode === "dark" ? "Light" : "Dark"} mode`}
-          aria-label={`Switch to ${mode === "dark" ? "Light" : "Dark"} mode`}
+          onClick={onOpenCommandPalette}
+          className="h-7 gap-2 px-2.5 text-xs text-muted-foreground font-normal hidden sm:inline-flex"
+          aria-label="Open quick command palette"
         >
-          {mode === "dark" ? (
-            <Sun className="h-4 w-4 text-amber-400" weight="fill" />
-          ) : (
-            <Moon className="h-4 w-4 text-slate-700" weight="fill" />
-          )}
+          <MagnifyingGlassIcon data-icon="inline-start" />
+          <span>Quick jump...</span>
+          <Kbd className="text-[10px]">Ctrl K</Kbd>
         </Button>
 
-        {/* Docker Engine Service Pill */}
-        <div
-          className={cn(
-            "flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium border transition-colors",
-            isRunning
-              ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/25 glow-emerald"
-              : "bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/25"
-          )}
-          title={dockerStateError || (isRunning ? "Docker Daemon is active" : "Docker Daemon is disconnected")}
-        >
-          <span
-            className={cn(
-              "inline-flex rounded-full h-2 w-2",
-              isRunning ? "bg-emerald-500 ring-2 ring-emerald-500/25" : "bg-red-500 ring-2 ring-red-500/25"
-            )}
-          />
-          <span className="font-mono text-[11px]">{dockerState || "Offline"}</span>
-        </div>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              onClick={handleManualRefresh}
+              disabled={isRefreshing}
+              className="text-muted-foreground hover:text-foreground"
+              aria-label="Refresh Engine State"
+            >
+              <ArrowsClockwiseIcon className={cn(isRefreshing && "animate-spin text-info")} />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>Refresh Engine State</TooltipContent>
+        </Tooltip>
+
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              onClick={() => setMode(mode === "dark" ? "light" : "dark")}
+              className="text-muted-foreground hover:text-foreground"
+              aria-label={`Switch to ${mode === "dark" ? "Light" : "Dark"} mode`}
+            >
+              {mode === "dark" ? (
+                <SunIcon className="text-warning" weight="fill" />
+              ) : (
+                <MoonIcon weight="fill" />
+              )}
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>
+            {mode === "dark" ? "Switch to Light mode" : "Switch to Dark mode"}
+          </TooltipContent>
+        </Tooltip>
+
+        <StatusBadge
+          status={isRunning ? "Running" : "Disconnected"}
+          title={
+            dockerStateError ||
+            (isRunning ? "Docker Daemon is active" : "Docker Daemon is disconnected")
+          }
+        />
       </div>
     </header>
   );

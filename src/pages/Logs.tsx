@@ -16,7 +16,9 @@ import {
   StarIcon,
 } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
+import { StatusBadge } from "@/components/ui/status-badge";
+import { cn } from "@/lib/utils";
 import { useStore } from "@/store/useStore";
 import { toast } from "sonner";
 import { buildExportTimestamp, exportTextFile, sanitizeFilenamePart } from "@/lib/exportFile";
@@ -337,44 +339,41 @@ export function Logs() {
     return (
       <div
         key={c.Id}
-        className={`w-full flex items-center justify-between px-2.5 py-2 text-xs rounded-lg transition-all group ${
+        className={cn(
+          "w-full flex items-center justify-between px-2.5 py-1.5 text-xs rounded-md transition-colors group",
           isSelected
-            ? "bg-primary text-primary-foreground font-semibold shadow-xs"
+            ? "bg-accent text-foreground font-semibold"
             : "hover:bg-muted/60 text-muted-foreground hover:text-foreground"
-        }`}
+        )}
       >
         <button
           type="button"
           onClick={() => handleSelectContainer(c.Id)}
           className="flex items-center gap-2 min-w-0 flex-1 text-left pr-2"
         >
-          <CubeIcon className="h-4 w-4 shrink-0" weight={isSelected ? "fill" : "regular"} />
+          <CubeIcon className="size-3.5 shrink-0" weight={isSelected ? "fill" : "regular"} />
           <span className="truncate">{name}</span>
         </button>
         <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
             onClick={() => togglePinContainer(name)}
-            className={`p-0.5 rounded transition-all ${
+            className={cn(
+              "p-0.5 rounded transition-opacity",
               isPinned
-                ? isSelected
-                  ? "text-amber-300 hover:text-amber-200"
-                  : "text-amber-500 hover:text-amber-400"
-                : `opacity-0 group-hover:opacity-100 focus:opacity-100 ${
-                    isSelected
-                      ? "text-primary-foreground/80 hover:text-amber-300"
-                      : "text-muted-foreground/70 hover:text-amber-400"
-                  }`
-            }`}
+                ? "text-warning"
+                : "opacity-0 group-hover:opacity-100 focus:opacity-100 text-muted-foreground hover:text-warning"
+            )}
             title={isPinned ? "Unpin from favourites" : "Pin to favourites"}
             aria-label={isPinned ? `Unpin ${name} from favourites` : `Pin ${name} to favourites`}
           >
-            <StarIcon className="h-3.5 w-3.5" weight={isPinned ? "fill" : "regular"} />
+            <StarIcon className="size-3.5" weight={isPinned ? "fill" : "regular"} />
           </button>
           <span
-            className={`w-2 h-2 rounded-full shrink-0 ${
-              isRunning ? "bg-emerald-500" : "bg-zinc-500"
-            }`}
+            className={cn(
+              "size-1.5 rounded-full shrink-0",
+              isRunning ? "bg-success" : "bg-muted-foreground/40"
+            )}
           />
         </div>
       </div>
@@ -382,45 +381,33 @@ export function Logs() {
   };
 
   return (
-    <div className="flex flex-col h-[calc(100vh-9.5rem)] min-h-[420px] space-y-4">
+    <div className="flex flex-col h-[calc(100vh-8.5rem)] min-h-[420px] gap-4">
       <div>
-        <h2 className="text-2xl font-bold tracking-tight text-foreground">
+        <h2 className="text-xl font-semibold tracking-tight text-foreground">
           System Logs Explorer
         </h2>
-        <p className="text-sm text-muted-foreground mt-0.5">
+        <p className="text-xs text-muted-foreground mt-0.5">
           Inspect real-time standard output and standard error streams across all local containers.
         </p>
       </div>
 
-      {/* Modern Telemetry Banner */}
       <div className="grid gap-3 sm:grid-cols-2 shrink-0">
-        <div className="rounded-xl border border-border/70 bg-card p-4 space-y-2">
+        <div className="rounded-lg border border-border bg-card p-3.5 flex flex-col gap-1.5">
           <div className="flex items-center justify-between text-xs text-muted-foreground font-medium">
             <span>Daemon Logging Pipeline</span>
-            <span className="font-mono text-foreground font-bold">{dockerState}</span>
+            <StatusBadge status={dockerState === "Running" ? "Running" : "Disconnected"} />
           </div>
-          <div className="flex items-center gap-3 text-xs font-mono">
-            <span
-              className={`inline-flex items-center gap-1.5 font-semibold ${
-                dockerState === "Running" ? "text-emerald-500" : "text-destructive"
-              }`}
-            >
-              <span
-                className={`w-1.5 h-1.5 rounded-full ${
-                  dockerState === "Running" ? "bg-emerald-500" : "bg-destructive"
-                }`}
-              />
-              {dockerState === "Running" ? "Daemon Online" : "Daemon Disconnected"}
-            </span>
+          <div className="flex items-center gap-2.5 text-xs font-mono text-muted-foreground">
+            <span>{dockerState === "Running" ? "Daemon Online" : "Daemon Disconnected"}</span>
             <span className="text-muted-foreground/40">•</span>
-            <span className="text-muted-foreground">json-file driver</span>
+            <span>json-file driver</span>
           </div>
         </div>
 
-        <div className="rounded-xl border border-border/70 bg-card p-4 space-y-2">
+        <div className="rounded-lg border border-border bg-card p-3.5 flex flex-col gap-1.5">
           <div className="flex items-center justify-between text-xs text-muted-foreground font-medium">
             <span>Log Telemetry Sources</span>
-            <span className="font-mono text-foreground font-bold">
+            <span className="font-mono tabular-nums text-foreground font-semibold">
               {runningCount} / {containers.length} Containers
             </span>
           </div>
@@ -430,16 +417,15 @@ export function Logs() {
         </div>
       </div>
 
-      {/* Split View Explorer */}
-      <div className="flex flex-1 gap-4 min-h-0 overflow-hidden">
-        {/* Left Sidebar: Container List */}
-        <div className="w-1/3 md:w-1/4 rounded-xl border border-border/80 bg-card flex flex-col min-h-0 overflow-hidden shadow-xs">
-          <div className="p-3 border-b border-border/50 bg-muted/30 font-semibold text-xs text-muted-foreground uppercase tracking-wider flex items-center justify-between shrink-0">
+      <div className="flex flex-1 gap-3.5 min-h-0 overflow-hidden">
+        {/* Left Container Rail */}
+        <div className="w-1/3 md:w-1/4 rounded-lg border border-border bg-card flex flex-col min-h-0 overflow-hidden">
+          <div className="px-3 py-2 border-b border-border bg-muted/40 font-semibold text-[11px] text-muted-foreground uppercase tracking-wider flex items-center justify-between shrink-0">
             <span>Containers</span>
-            <span className="font-mono">{containers.length}</span>
+            <span className="font-mono tabular-nums">{containers.length}</span>
           </div>
           <ScrollArea className="flex-1 min-h-0 [&>[data-slot=scroll-area-viewport]>div]:!block">
-            <div className="p-2 space-y-1">
+            <div className="p-2 flex flex-col gap-0.5">
               {sortedContainers.length === 0 ? (
                 <div className="p-6 text-center text-xs text-muted-foreground font-mono">
                   No containers found
@@ -447,8 +433,8 @@ export function Logs() {
               ) : (
                 <>
                   {pinnedContainers.length > 0 && (
-                    <div className="px-2 pt-1 pb-1 text-[10px] font-semibold uppercase tracking-wider text-amber-500/90 flex items-center gap-1">
-                      <StarIcon className="h-3 w-3" weight="fill" />
+                    <div className="px-2 pt-1 pb-1 text-[10px] font-semibold uppercase tracking-wider text-warning flex items-center gap-1">
+                      <StarIcon className="size-3" weight="fill" />
                       <span>Favourites ({pinnedContainers.length})</span>
                     </div>
                   )}
@@ -456,7 +442,7 @@ export function Logs() {
                   {pinnedContainers.map((c) => renderContainerRow(c, true))}
 
                   {pinnedContainers.length > 0 && unpinnedContainers.length > 0 && (
-                    <div className="px-2 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/70 border-t border-border/40 mt-1">
+                    <div className="px-2 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground border-t border-border mt-1">
                       All Containers ({unpinnedContainers.length})
                     </div>
                   )}
@@ -468,136 +454,131 @@ export function Logs() {
           </ScrollArea>
         </div>
 
-        {/* Right Side: Log Console Viewer */}
-        <div className="flex-1 min-w-0 rounded-xl border border-border/80 bg-zinc-950 flex flex-col min-h-0 overflow-hidden relative shadow-sm">
-          {/* Header Toolbar */}
-          <div className="flex flex-wrap items-center justify-between p-3 border-b border-border/10 bg-zinc-900/90 gap-2 shrink-0">
-            <div className="flex items-center gap-2 text-xs font-mono text-neutral-200 min-w-0 truncate">
+        {/* Right Console Viewer */}
+        <div className="flex-1 min-w-0 rounded-lg border border-terminal-border bg-terminal text-terminal-foreground flex flex-col min-h-0 overflow-hidden relative">
+          <div className="flex flex-wrap items-center justify-between px-3 py-2 border-b border-border bg-card gap-2 shrink-0">
+            <div className="flex items-center gap-2 text-xs font-mono text-foreground min-w-0 truncate">
               <span
-                className={`h-2 w-2 rounded-full inline-block shrink-0 ${
+                className={cn(
+                  "size-2 rounded-full inline-block shrink-0",
                   isLive && isSelectedRunning
-                    ? "bg-emerald-500"
+                    ? "bg-success"
                     : isLive
-                      ? "bg-amber-500"
-                      : "bg-zinc-500"
-                }`}
+                      ? "bg-warning"
+                      : "bg-muted-foreground/40"
+                )}
               />
-              <span className="font-semibold text-primary truncate">{activeContainerName}</span>
-              <span className="text-neutral-500 shrink-0">({filteredLogs.length} lines)</span>
+              <span className="font-semibold truncate">{activeContainerName}</span>
+              <span className="text-muted-foreground tabular-nums shrink-0">({filteredLogs.length} lines)</span>
             </div>
 
             <div className="flex items-center gap-1.5 flex-wrap">
-              <div className="relative w-36 sm:w-52">
-                <MagnifyingGlassIcon className="absolute left-2.5 top-2 h-3.5 w-3.5 text-neutral-500 pointer-events-none" />
-                <Input
-                  className="pl-8 pr-7 h-7 text-xs bg-zinc-900 border-zinc-800 text-neutral-200 placeholder:text-neutral-500 focus-visible:ring-1 focus-visible:ring-primary rounded-lg font-mono"
+              <InputGroup className="w-40 sm:w-52 h-7 bg-background">
+                <InputGroupAddon align="inline-start">
+                  <MagnifyingGlassIcon className="size-3.5" />
+                </InputGroupAddon>
+                <InputGroupInput
+                  className="h-7 text-xs font-mono"
                   placeholder="Filter logs..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   disabled={!selectedContainer}
                 />
                 {searchQuery && (
-                  <button
-                    type="button"
-                    onClick={() => setSearchQuery("")}
-                    className="absolute right-2 top-2 text-neutral-500 hover:text-neutral-200"
-                  >
-                    <XIcon className="h-3 w-3" />
-                  </button>
+                  <InputGroupAddon align="inline-end">
+                    <InputGroupButton
+                      size="icon-xs"
+                      onClick={() => setSearchQuery("")}
+                      aria-label="Clear filter"
+                    >
+                      <XIcon />
+                    </InputGroupButton>
+                  </InputGroupAddon>
                 )}
-              </div>
+              </InputGroup>
 
               <Button
                 variant="outline"
                 size="sm"
-                className={`h-7 text-xs rounded-lg gap-1 border-zinc-800 ${
-                  isLive
-                    ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/20 hover:text-emerald-300"
-                    : "bg-zinc-900 text-neutral-400 hover:bg-zinc-800 hover:text-white"
-                }`}
+                className={cn(
+                  isLive && "bg-success/10 text-success border-success/30 hover:bg-success/15 hover:text-success"
+                )}
                 onClick={() => setIsLive((v) => !v)}
                 disabled={!selectedContainer}
                 title={isLive ? "Pause live streaming" : "Resume live streaming"}
               >
-                {isLive ? <PauseIcon className="h-3.5 w-3.5" /> : <PlayIcon className="h-3.5 w-3.5" />}
+                {isLive ? <PauseIcon data-icon="inline-start" /> : <PlayIcon data-icon="inline-start" />}
                 <span className="hidden md:inline">{isLive ? "Live" : "Paused"}</span>
               </Button>
 
               <Button
                 variant="outline"
                 size="sm"
-                className={`h-7 text-xs rounded-lg gap-1 border-zinc-800 ${
-                  autoScroll
-                    ? "bg-primary/15 text-primary border-primary/30 hover:bg-primary/25 hover:text-primary"
-                    : "bg-zinc-900 text-neutral-400 hover:bg-zinc-800 hover:text-white"
-                }`}
+                className={cn(
+                  autoScroll && "bg-info/10 text-info border-info/30 hover:bg-info/15 hover:text-info"
+                )}
                 onClick={() => setAutoScroll((v) => !v)}
                 disabled={!selectedContainer}
                 title="Auto-scroll to latest logs"
               >
-                <PulseIcon className="h-3.5 w-3.5" />
+                <PulseIcon data-icon="inline-start" />
                 <span className="hidden lg:inline">Auto-scroll</span>
               </Button>
 
               <Button
                 variant="outline"
                 size="sm"
-                className="h-7 text-xs bg-zinc-900 border-zinc-800 text-neutral-300 hover:bg-zinc-800 hover:text-white rounded-lg gap-1"
                 onClick={copyLogs}
                 disabled={!selectedContainer || filteredLogs.length === 0}
                 title="Copy visible logs"
               >
-                <CopyIcon className="h-3.5 w-3.5" />
+                <CopyIcon data-icon="inline-start" />
                 <span className="hidden sm:inline">Copy</span>
               </Button>
 
               <Button
                 variant="outline"
                 size="sm"
-                className="h-7 text-xs bg-zinc-900 border-zinc-800 text-neutral-300 hover:bg-zinc-800 hover:text-white rounded-lg gap-1"
                 onClick={exportLogs}
                 disabled={!selectedContainer || filteredLogs.length === 0}
                 title="Export visible logs as file"
               >
-                <DownloadSimpleIcon className="h-3.5 w-3.5" />
+                <DownloadSimpleIcon data-icon="inline-start" />
                 <span className="hidden sm:inline">Export</span>
               </Button>
 
               <Button
                 variant="outline"
-                size="sm"
-                className="h-7 w-7 p-0 bg-zinc-900 border-zinc-800 text-neutral-300 hover:bg-zinc-800 hover:text-white rounded-lg"
+                size="icon-sm"
                 onClick={() => setLogs([])}
                 disabled={!selectedContainer || logs.length === 0}
                 title="Clear console view"
               >
-                <TrashIcon className="h-3.5 w-3.5" />
+                <TrashIcon />
               </Button>
 
               <Button
                 variant="outline"
-                size="sm"
-                className="h-7 w-7 p-0 bg-zinc-900 border-zinc-800 text-neutral-300 hover:bg-zinc-800 hover:text-white rounded-lg"
+                size="icon-sm"
                 onClick={handleManualRefresh}
                 disabled={!selectedContainer || isRefreshing}
                 title="Refresh Logs"
               >
-                <ArrowsClockwiseIcon className={`h-3.5 w-3.5 ${isRefreshing ? "animate-spin text-primary" : ""}`} />
+                <ArrowsClockwiseIcon className={cn(isRefreshing && "animate-spin text-info")} />
               </Button>
             </div>
           </div>
 
-          {/* Console Output Area */}
           <ScrollArea
             ref={logScrollAreaRef}
             onWheel={handleLogWheel}
             className="flex-1 min-h-0 w-full [&>[data-slot=scroll-area-viewport]>div]:!block"
           >
-            <div className="p-4 font-mono text-xs leading-relaxed whitespace-pre-wrap break-all select-text">
+            <div className="p-3.5 font-mono text-xs leading-relaxed whitespace-pre-wrap break-all select-text">
               {!selectedContainer ? (
-                <div className="text-neutral-500 italic">Select a container from the sidebar to view output.</div>
+                <div className="text-terminal-muted italic">Select a container from the list to view output.</div>
               ) : filteredLogs.length === 0 ? (
-                <div className="text-neutral-500 italic">
+                <div className="text-terminal-muted italic">
                   {logs.length === 0
                     ? isRefreshing
                       ? "Connecting to container log stream..."
@@ -608,7 +589,10 @@ export function Logs() {
                 filteredLogs.map((line, index) => (
                   <div
                     key={index}
-                    className={`py-0.5 hover:bg-white/5 transition-colors px-1 rounded ${getLogLineStyle(line)}`}
+                    className={cn(
+                      "py-0.5 hover:bg-muted/60 transition-colors px-1.5 rounded-sm",
+                      getLogLineStyle(line)
+                    )}
                   >
                     {highlightSearchMatch(line, trimmedQuery)}
                   </div>

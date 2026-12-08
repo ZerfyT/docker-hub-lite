@@ -22,23 +22,23 @@ export const MetricCard = memo(function MetricCard({
     switch (variant) {
       case "emerald":
         return {
-          iconBox: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
-          glow: "group-hover:border-emerald-500/40",
+          iconBox: "bg-success/10 text-success border-success/20",
+          glow: "hover:border-success/30",
         };
       case "amber":
         return {
-          iconBox: "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20",
-          glow: "group-hover:border-amber-500/40",
+          iconBox: "bg-warning/10 text-warning border-warning/20",
+          glow: "hover:border-warning/30",
         };
       case "blue":
         return {
-          iconBox: "bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20",
-          glow: "group-hover:border-blue-500/40",
+          iconBox: "bg-info/10 text-info border-info/20",
+          glow: "hover:border-info/30",
         };
       default:
         return {
           iconBox: "bg-primary/10 text-primary border-primary/20",
-          glow: "group-hover:border-primary/40",
+          glow: "hover:border-primary/30",
         };
     }
   };
@@ -46,26 +46,26 @@ export const MetricCard = memo(function MetricCard({
   const styles = getVariantStyles();
 
   return (
-    <Card className={`group relative overflow-hidden rounded-xl border border-border/80 bg-card shadow-xs transition-colors duration-150 hover:shadow-sm ${styles.glow}`}>
-      <CardContent className="p-5">
-        <div className="flex items-center justify-between gap-4">
-          <div className="space-y-1">
-            <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+    <Card className={`transition-colors duration-150 ${styles.glow}`}>
+      <CardContent className="p-3.5">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-col gap-0.5 min-w-0">
+            <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
               {title}
             </span>
-            <div className="text-2xl font-bold font-mono tracking-tight text-foreground">
+            <div className="text-xl font-bold font-mono tabular-nums tracking-tight text-foreground">
               {value}
             </div>
             {description && (
-              <p className="text-xs text-muted-foreground line-clamp-1">
+              <p className="text-[11px] text-muted-foreground line-clamp-1">
                 {description}
               </p>
             )}
           </div>
           <div
-            className={`p-3 rounded-xl border shrink-0 transition-transform duration-200 group-hover:scale-105 shadow-xs ${styles.iconBox}`}
+            className={`size-8 rounded-lg border flex items-center justify-center shrink-0 ${styles.iconBox}`}
           >
-            <IconComponent className="w-5 h-5" weight="fill" />
+            <IconComponent className="size-4" weight="duotone" />
           </div>
         </div>
       </CardContent>

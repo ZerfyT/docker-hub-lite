@@ -33,16 +33,15 @@ export function NetworkMap() {
         id: `net-${net.Id}`,
         type: "default",
         position: { x: 150 + i * 280, y: netY },
-        data: { label: `🌐 ${net.Name}` },
+        data: { label: net.Name },
         style: {
-          background: "rgba(59, 130, 246, 0.12)",
-          border: "1.5px solid rgba(59, 130, 246, 0.6)",
-          borderRadius: "50px",
-          padding: "8px 18px",
+          background: "var(--card)",
+          border: "1.5px solid var(--primary)",
+          borderRadius: "9999px",
+          padding: "7px 16px",
           fontWeight: "600",
           fontSize: "12px",
           color: "var(--foreground)",
-          boxShadow: "0 2px 10px rgba(59, 130, 246, 0.15)",
         },
       });
     });
@@ -58,18 +57,17 @@ export function NetworkMap() {
         id: containerId,
         type: "default",
         position: { x: 100 + (i % 4) * 220, y: contY + Math.floor(i / 4) * 120 },
-        data: { label: `📦 ${c.Names[0]?.replace("/", "") || "Unknown"}` },
+        data: { label: c.Names[0]?.replace("/", "") || "Unknown" },
         style: {
           background: "var(--card)",
           border: isRunning
-            ? "1.5px solid rgba(16, 185, 129, 0.6)"
+            ? "1.5px solid var(--success)"
             : "1px solid var(--border)",
-          borderRadius: "10px",
-          padding: "8px 14px",
+          borderRadius: "8px",
+          padding: "7px 12px",
           fontSize: "12px",
           fontWeight: "500",
           color: "var(--foreground)",
-          boxShadow: isRunning ? "0 0 12px rgba(16, 185, 129, 0.2)" : "none",
         },
       });
 
@@ -104,46 +102,45 @@ export function NetworkMap() {
   const runningCount = containers.filter((c) => c.State === "running").length;
 
   return (
-    <div className="space-y-6 h-full flex flex-col">
+    <div className="flex flex-col gap-5 h-full">
       <div className="shrink-0">
-        <h2 className="text-2xl font-bold tracking-tight text-foreground">
+        <h2 className="text-xl font-semibold tracking-tight text-foreground">
           Network Topology Map
         </h2>
-        <p className="text-sm text-muted-foreground mt-0.5">
+        <p className="text-xs text-muted-foreground mt-0.5">
           Interactive visual graph of Docker networks, container node attachments, and live packet routing.
         </p>
       </div>
 
-      {/* Modern Telemetry Banner */}
       <div className="grid gap-3 sm:grid-cols-3 shrink-0">
-        <div className="rounded-xl border border-border/70 bg-card p-4 space-y-1">
-          <span className="text-xs text-muted-foreground font-medium uppercase tracking-wider">
+        <div className="rounded-lg border border-border bg-card p-3.5 flex flex-col gap-1">
+          <span className="text-[11px] text-muted-foreground font-semibold uppercase tracking-wider">
             Network Bridges
           </span>
-          <div className="font-mono text-xl font-bold text-blue-500">
+          <div className="font-mono tabular-nums text-lg font-bold text-info">
             {networks.length} Networks
           </div>
           <p className="text-[11px] text-muted-foreground">Software-defined routing domains</p>
         </div>
 
-        <div className="rounded-xl border border-border/70 bg-card p-4 space-y-1">
-          <span className="text-xs text-muted-foreground font-medium uppercase tracking-wider">
+        <div className="rounded-lg border border-border bg-card p-3.5 flex flex-col gap-1">
+          <span className="text-[11px] text-muted-foreground font-semibold uppercase tracking-wider">
             Container Nodes
           </span>
-          <div className="font-mono text-xl font-bold text-foreground">
+          <div className="font-mono tabular-nums text-lg font-bold text-foreground">
             {containers.length} Attached
           </div>
-          <p className="text-[11px] text-emerald-500 font-semibold flex items-center gap-1">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+          <p className="text-[11px] text-success font-semibold flex items-center gap-1.5 tabular-nums">
+            <span className="size-1.5 rounded-full bg-success" />
             {runningCount} active route(s)
           </p>
         </div>
 
-        <div className="rounded-xl border border-border/70 bg-card p-4 space-y-1">
-          <span className="text-xs text-muted-foreground font-medium uppercase tracking-wider">
+        <div className="rounded-lg border border-border bg-card p-3.5 flex flex-col gap-1">
+          <span className="text-[11px] text-muted-foreground font-semibold uppercase tracking-wider">
             Active Edges
           </span>
-          <div className="font-mono text-xl font-bold text-primary">
+          <div className="font-mono tabular-nums text-lg font-bold text-primary">
             {edges.length} Connection(s)
           </div>
           <p className="text-[11px] text-muted-foreground">Animated green edges indicate traffic</p>
@@ -151,7 +148,7 @@ export function NetworkMap() {
       </div>
 
       <div
-        className="rounded-xl border border-border/80 bg-card shadow-xs flex-1 min-h-[550px] overflow-hidden"
+        className="rounded-lg border border-border bg-card flex-1 min-h-[520px] overflow-hidden"
         style={{ width: "100%", height: "65vh" }}
       >
         <ReactFlow

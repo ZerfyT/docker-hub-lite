@@ -110,29 +110,27 @@ export function Containers() {
   );
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="flex flex-col gap-5">
+      <div className="flex items-center justify-between gap-3">
         <div>
-          <h2 className="text-2xl font-bold tracking-tight">Containers</h2>
-          <p className="text-muted-foreground text-sm">Monitor, inspect, and run container instances.</p>
+          <h2 className="text-xl font-semibold tracking-tight text-foreground">Containers</h2>
+          <p className="text-muted-foreground text-xs mt-0.5">Monitor, inspect, and run container instances.</p>
         </div>
-        <Button className="gap-2" onClick={() => setRunModalOpen(true)}>
-          <PlayIcon className="h-4 w-4 fill-current" />
+        <Button size="sm" onClick={() => setRunModalOpen(true)}>
+          <PlayIcon data-icon="inline-start" weight="fill" />
           New Container
         </Button>
       </div>
 
-      {/* Modern Telemetry Banner */}
       <div className="grid gap-3 sm:grid-cols-3">
-        {/* Container Status Card */}
-        <div className="rounded-xl border border-border/70 bg-card p-4 space-y-2">
+        <div className="rounded-lg border border-border bg-card p-3.5 flex flex-col gap-1.5">
           <div className="flex items-center justify-between text-xs text-muted-foreground font-medium">
             <span>Container Fleet</span>
-            <span className="font-mono text-foreground font-bold">{containers.length} Total</span>
+            <span className="font-mono tabular-nums text-foreground font-semibold">{containers.length} Total</span>
           </div>
-          <div className="flex items-center gap-3 text-xs font-mono">
-            <span className="inline-flex items-center gap-1.5 text-emerald-500 font-semibold">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+          <div className="flex items-center gap-2.5 text-xs font-mono tabular-nums">
+            <span className="inline-flex items-center gap-1.5 text-success font-semibold">
+              <span className="size-1.5 rounded-full bg-success" />
               {runningCount} Running
             </span>
             <span className="text-muted-foreground/40">•</span>
@@ -140,29 +138,28 @@ export function Containers() {
               {containers.length - runningCount} Stopped
             </span>
           </div>
-          <div className="w-full bg-muted/60 h-1.5 rounded-full overflow-hidden flex">
+          <div className="w-full bg-muted h-1.5 rounded-full overflow-hidden flex">
             <div
-              className="bg-emerald-500 h-full transition-all duration-300"
+              className="bg-success h-full transition-all duration-300"
               style={{
                 width: containers.length > 0
                   ? `${(runningCount / containers.length) * 100}%`
                   : "0%"
               }}
             />
-            <div className="bg-muted-foreground/30 h-full flex-1" />
+            <div className="bg-muted-foreground/25 h-full flex-1" />
           </div>
         </div>
 
-        {/* CPU Usage Card */}
-        <div className="rounded-xl border border-border/70 bg-card p-4 space-y-2">
+        <div className="rounded-lg border border-border bg-card p-3.5 flex flex-col gap-1.5">
           <div className="flex items-center justify-between text-xs text-muted-foreground font-medium">
             <span>Aggregated CPU Load</span>
-            <span className="font-mono text-primary font-bold">{totalCPU.toFixed(1)}%</span>
+            <span className="font-mono tabular-nums text-primary font-semibold">{totalCPU.toFixed(1)}%</span>
           </div>
-          <div className="text-xs text-muted-foreground font-mono truncate">
+          <div className="text-xs text-muted-foreground font-mono tabular-nums truncate">
             {cpuCores > 0 ? `${cpuCores} CPU Core(s) Available` : "Detecting CPUs..."}
           </div>
-          <div className="w-full bg-muted/60 h-1.5 rounded-full overflow-hidden">
+          <div className="w-full bg-muted h-1.5 rounded-full overflow-hidden">
             <div
               className="bg-primary h-full transition-all duration-300"
               style={{
@@ -172,18 +169,17 @@ export function Containers() {
           </div>
         </div>
 
-        {/* Memory Usage Card */}
-        <div className="rounded-xl border border-border/70 bg-card p-4 space-y-2">
+        <div className="rounded-lg border border-border bg-card p-3.5 flex flex-col gap-1.5">
           <div className="flex items-center justify-between text-xs text-muted-foreground font-medium">
             <span>Container Memory</span>
-            <span className="font-mono text-foreground font-bold">{formatBytes(totalMem)}</span>
+            <span className="font-mono tabular-nums text-foreground font-semibold">{formatBytes(totalMem)}</span>
           </div>
-          <div className="text-xs text-muted-foreground font-mono truncate">
+          <div className="text-xs text-muted-foreground font-mono tabular-nums truncate">
             Limit: {formatBytes(memLimit)}
           </div>
-          <div className="w-full bg-muted/60 h-1.5 rounded-full overflow-hidden">
+          <div className="w-full bg-muted h-1.5 rounded-full overflow-hidden">
             <div
-              className="bg-emerald-500 h-full transition-all duration-300"
+              className="bg-success h-full transition-all duration-300"
               style={{
                 width: memLimit > 0 ? `${Math.min(100, (totalMem / memLimit) * 100)}%` : "0%"
               }}
@@ -201,36 +197,35 @@ export function Containers() {
         filteredCount={filteredContainers.length}
         totalCount={containers.length}
         extraFilters={
-          <div className="flex items-center space-x-2">
+          <div className="flex items-center gap-2">
             <Switch
               id="running-filter"
               checked={showOnlyRunning}
               onCheckedChange={setShowOnlyRunning}
             />
-            <Label htmlFor="running-filter" className="font-semibold text-sm cursor-pointer whitespace-nowrap">
+            <Label htmlFor="running-filter" className="font-medium text-xs cursor-pointer whitespace-nowrap">
               Only show running containers
             </Label>
           </div>
         }
         extraBulkActions={
-          <div className="flex items-center border border-border rounded-md overflow-hidden bg-background ml-2">
-            <Button size="icon" variant="ghost" className="h-9 w-9 rounded-none text-primary hover:text-primary/80 hover:bg-muted" onClick={() => handleBulkAction("start_container")} title="Start">
-              <PlayIcon className="h-4 w-4 fill-current" />
+          <div className="flex items-center border border-border rounded-md overflow-hidden bg-background ml-1">
+            <Button size="icon-xs" variant="ghost" className="rounded-none text-primary hover:text-primary" onClick={() => handleBulkAction("start_container")} title="Start">
+              <PlayIcon weight="fill" />
             </Button>
-            <div className="w-px h-9 bg-border" />
-            <Button size="icon" variant="ghost" className="h-9 w-9 rounded-none text-muted-foreground hover:bg-muted" onClick={() => handleBulkAction("pause_container")} title="Pause">
-              <PauseIcon className="h-4 w-4 fill-current" />
+            <div className="w-px h-6 bg-border" />
+            <Button size="icon-xs" variant="ghost" className="rounded-none text-muted-foreground" onClick={() => handleBulkAction("pause_container")} title="Pause">
+              <PauseIcon weight="fill" />
             </Button>
-            <div className="w-px h-9 bg-border" />
-            <Button size="icon" variant="ghost" className="h-9 w-9 rounded-none text-muted-foreground hover:bg-muted" onClick={() => handleBulkAction("stop_container")} title="Stop">
-              <SquareIcon className="h-4 w-4 fill-current" />
+            <div className="w-px h-6 bg-border" />
+            <Button size="icon-xs" variant="ghost" className="rounded-none text-muted-foreground" onClick={() => handleBulkAction("stop_container")} title="Stop">
+              <SquareIcon weight="fill" />
             </Button>
           </div>
         }
       />
 
-
-      <div className="rounded-md border bg-background overflow-hidden relative">
+      <div className="relative">
         <ContainerTable
           containers={filteredContainers}
           onRefresh={fetchContainers}

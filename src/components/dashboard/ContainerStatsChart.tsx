@@ -1,5 +1,7 @@
 import { useMemo } from "react";
 import { LightAreaChart } from "./LightAreaChart";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent } from "@/components/ui/card";
 
 interface MetricChartProps {
   data: any[];
@@ -49,7 +51,7 @@ const formatBytes = (bytes: number) => {
 export function ContainerStatsChart({ data }: { data: any[] }) {
   if (data.length === 0) {
     return (
-      <div className="h-[200px] w-full flex items-center justify-center text-muted-foreground text-sm border border-dashed border-border/60 rounded-xl bg-muted/20 font-mono">
+      <div className="h-[200px] w-full flex items-center justify-center text-muted-foreground text-xs border border-dashed border-border rounded-lg bg-muted/20 font-mono">
         Connecting to container telemetry stream...
       </div>
     );
@@ -58,82 +60,86 @@ export function ContainerStatsChart({ data }: { data: any[] }) {
   const latest = data[data.length - 1] || {};
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-      {/* CPU Card */}
-      <div className="p-4 rounded-xl border border-border/80 bg-card shadow-xs space-y-1">
-        <div className="flex items-center justify-between">
-          <span className="font-semibold text-xs text-muted-foreground uppercase tracking-wider">
-            CPU Utilization
-          </span>
-          <span className="font-mono text-xs font-bold px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">
-            {latest.cpu !== undefined ? `${latest.cpu}%` : "0%"}
-          </span>
-        </div>
-        <MetricChart
-          data={data}
-          dataKey="cpu"
-          name="CPU"
-          color="#3b82f6"
-          unit="%"
-        />
-      </div>
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <Card>
+        <CardContent className="p-3.5 flex flex-col gap-1">
+          <div className="flex items-center justify-between">
+            <span className="font-semibold text-[11px] text-muted-foreground uppercase tracking-wider">
+              CPU Utilization
+            </span>
+            <Badge variant="info" className="font-mono tabular-nums">
+              {latest.cpu !== undefined ? `${latest.cpu}%` : "0%"}
+            </Badge>
+          </div>
+          <MetricChart
+            data={data}
+            dataKey="cpu"
+            name="CPU"
+            color="#3b82f6"
+            unit="%"
+          />
+        </CardContent>
+      </Card>
 
-      {/* Memory Card */}
-      <div className="p-4 rounded-xl border border-border/80 bg-card shadow-xs space-y-1">
-        <div className="flex items-center justify-between">
-          <span className="font-semibold text-xs text-muted-foreground uppercase tracking-wider">
-            Memory Allocated
-          </span>
-          <span className="font-mono text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-            {formatBytes(latest.mem)}
-          </span>
-        </div>
-        <MetricChart
-          data={data}
-          dataKey="mem"
-          name="Memory"
-          color="#10b981"
-          tickFormatter={formatBytes}
-        />
-      </div>
+      <Card>
+        <CardContent className="p-3.5 flex flex-col gap-1">
+          <div className="flex items-center justify-between">
+            <span className="font-semibold text-[11px] text-muted-foreground uppercase tracking-wider">
+              Memory Allocated
+            </span>
+            <Badge variant="success" className="font-mono tabular-nums">
+              {formatBytes(latest.mem)}
+            </Badge>
+          </div>
+          <MetricChart
+            data={data}
+            dataKey="mem"
+            name="Memory"
+            color="#10b981"
+            tickFormatter={formatBytes}
+          />
+        </CardContent>
+      </Card>
 
-      {/* Network I/O (RX) */}
-      <div className="p-4 rounded-xl border border-border/80 bg-card shadow-xs space-y-1">
-        <div className="flex items-center justify-between">
-          <span className="font-semibold text-xs text-muted-foreground uppercase tracking-wider">
-            Network Inbound (RX)
-          </span>
-          <span className="font-mono text-xs font-bold px-2 py-0.5 rounded-full bg-violet-500/10 text-violet-600 dark:text-violet-400 border border-violet-500/20">
-            {formatBytes(latest.netRx)}
-          </span>
-        </div>
-        <MetricChart
-          data={data}
-          dataKey="netRx"
-          name="Network RX"
-          color="#8b5cf6"
-          tickFormatter={formatBytes}
-        />
-      </div>
+      <Card>
+        <CardContent className="p-3.5 flex flex-col gap-1">
+          <div className="flex items-center justify-between">
+            <span className="font-semibold text-[11px] text-muted-foreground uppercase tracking-wider">
+              Network Inbound (RX)
+            </span>
+            <Badge variant="secondary" className="font-mono tabular-nums">
+              {formatBytes(latest.netRx)}
+            </Badge>
+          </div>
+          <MetricChart
+            data={data}
+            dataKey="netRx"
+            name="Network RX"
+            color="#8b5cf6"
+            tickFormatter={formatBytes}
+          />
+        </CardContent>
+      </Card>
 
-      {/* Block I/O (Read) */}
-      <div className="p-4 rounded-xl border border-border/80 bg-card shadow-xs space-y-1">
-        <div className="flex items-center justify-between">
-          <span className="font-semibold text-xs text-muted-foreground uppercase tracking-wider">
-            Block Storage I/O
-          </span>
-          <span className="font-mono text-xs font-bold px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
-            {formatBytes(latest.blockRead)}
-          </span>
-        </div>
-        <MetricChart
-          data={data}
-          dataKey="blockRead"
-          name="Block Read"
-          color="#f59e0b"
-          tickFormatter={formatBytes}
-        />
-      </div>
+      <Card>
+        <CardContent className="p-3.5 flex flex-col gap-1">
+          <div className="flex items-center justify-between">
+            <span className="font-semibold text-[11px] text-muted-foreground uppercase tracking-wider">
+              Block Storage I/O
+            </span>
+            <Badge variant="warning" className="font-mono tabular-nums">
+              {formatBytes(latest.blockRead)}
+            </Badge>
+          </div>
+          <MetricChart
+            data={data}
+            dataKey="blockRead"
+            name="Block Read"
+            color="#f59e0b"
+            tickFormatter={formatBytes}
+          />
+        </CardContent>
+      </Card>
     </div>
   );
 }

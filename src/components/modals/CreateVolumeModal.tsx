@@ -10,8 +10,9 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import { HardDrivesIcon, SpinnerGapIcon } from "@phosphor-icons/react";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Spinner } from "@/components/ui/spinner";
+import { HardDrivesIcon } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { useStore } from "@/store/useStore";
 
@@ -53,18 +54,18 @@ export function CreateVolumeModal({ open, onOpenChange }: CreateVolumeModalProps
       <DialogContent className="sm:max-w-[420px]">
         <form onSubmit={handleCreate}>
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <HardDrivesIcon className="h-5 w-5 text-primary" />
+            <DialogTitle className="flex items-center gap-2 text-base">
+              <HardDrivesIcon className="size-4 text-muted-foreground" weight="duotone" />
               Create Docker Volume
             </DialogTitle>
-            <DialogDescription>
+            <DialogDescription className="text-xs">
               Create a new persistent volume for container storage.
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-4 py-4">
-            <div className="space-y-2">
-              <Label htmlFor="vol-name">Volume Name</Label>
+          <FieldGroup className="py-4">
+            <Field>
+              <FieldLabel htmlFor="vol-name">Volume Name</FieldLabel>
               <Input
                 id="vol-name"
                 placeholder="e.g. postgres_data or app_cache"
@@ -74,10 +75,10 @@ export function CreateVolumeModal({ open, onOpenChange }: CreateVolumeModalProps
                 autoFocus
                 required
               />
-            </div>
+            </Field>
 
-            <div className="space-y-2">
-              <Label htmlFor="vol-driver">Driver</Label>
+            <Field>
+              <FieldLabel htmlFor="vol-driver">Driver</FieldLabel>
               <Input
                 id="vol-driver"
                 value={driver}
@@ -85,8 +86,8 @@ export function CreateVolumeModal({ open, onOpenChange }: CreateVolumeModalProps
                 disabled={loading}
                 placeholder="local"
               />
-            </div>
-          </div>
+            </Field>
+          </FieldGroup>
 
           <DialogFooter>
             <Button
@@ -97,8 +98,8 @@ export function CreateVolumeModal({ open, onOpenChange }: CreateVolumeModalProps
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={loading || !name.trim()} className="gap-2">
-              {loading && <SpinnerGapIcon className="h-4 w-4 animate-spin" />}
+            <Button type="submit" disabled={loading || !name.trim()}>
+              {loading && <Spinner data-icon="inline-start" />}
               {loading ? "Creating..." : "Create Volume"}
             </Button>
           </DialogFooter>

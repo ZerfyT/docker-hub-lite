@@ -7,6 +7,14 @@ import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
 import { invoke } from "@tauri-apps/api/core";
 import { toast } from "sonner";
+import { StatusBadge } from "@/components/ui/status-badge";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 
 export function Stacks() {
   const navigate = useNavigate();
@@ -64,24 +72,23 @@ export function Stacks() {
   }, [stacks, searchQuery]);
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-5">
       <div>
-        <h2 className="text-2xl font-bold tracking-tight text-foreground">Compose Stacks</h2>
-        <p className="text-sm text-muted-foreground mt-0.5">
+        <h2 className="text-xl font-semibold tracking-tight text-foreground">Compose Stacks</h2>
+        <p className="text-xs text-muted-foreground mt-0.5">
           Multi-container workloads grouped by Docker Compose projects.
         </p>
       </div>
 
-      {/* Modern Telemetry Banner */}
       <div className="grid gap-3 sm:grid-cols-2">
-        <div className="rounded-xl border border-border/70 bg-card p-4 space-y-2">
+        <div className="rounded-lg border border-border bg-card p-3.5 flex flex-col gap-1.5">
           <div className="flex items-center justify-between text-xs text-muted-foreground font-medium">
             <span>Compose Projects</span>
-            <span className="font-mono text-foreground font-bold">{stacks.length} Stack(s)</span>
+            <span className="font-mono tabular-nums text-foreground font-semibold">{stacks.length} Stack(s)</span>
           </div>
-          <div className="flex items-center gap-3 text-xs font-mono">
-            <span className="inline-flex items-center gap-1.5 text-emerald-500 font-semibold">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+          <div className="flex items-center gap-2.5 text-xs font-mono tabular-nums">
+            <span className="inline-flex items-center gap-1.5 text-success font-semibold">
+              <span className="size-1.5 rounded-full bg-success" />
               {stacks.filter(s => s.status === "Running").length} Fully Running
             </span>
             <span className="text-muted-foreground/40">•</span>
@@ -91,10 +98,10 @@ export function Stacks() {
           </div>
         </div>
 
-        <div className="rounded-xl border border-border/70 bg-card p-4 space-y-2">
+        <div className="rounded-lg border border-border bg-card p-3.5 flex flex-col gap-1.5">
           <div className="flex items-center justify-between text-xs text-muted-foreground font-medium">
             <span>Aggregated Services</span>
-            <span className="font-mono text-foreground font-bold">
+            <span className="font-mono tabular-nums text-foreground font-semibold">
               {runningComposeContainers} / {totalComposeContainers} Active
             </span>
           </div>
@@ -117,43 +124,45 @@ export function Stacks() {
         tabIndex={0}
         role="region"
         aria-label="Compose stacks table"
-        className="rounded-xl border border-border/80 bg-card shadow-xs overflow-x-auto text-sm focus-visible:ring-1 focus-visible:ring-primary focus-visible:outline-none"
+        className="rounded-lg border border-border bg-card overflow-x-auto text-xs focus-visible:ring-1 focus-visible:ring-primary focus-visible:outline-none"
       >
         <Table>
-          <TableHeader className="bg-muted/90 sticky top-0 z-10">
-            <TableRow className="border-border/60 hover:bg-transparent">
-              <TableHead className="font-semibold text-foreground min-w-[200px]">Stack Project</TableHead>
-              <TableHead className="font-semibold text-foreground min-w-[140px]">Status</TableHead>
-              <TableHead className="font-semibold text-foreground min-w-[120px]">Containers</TableHead>
-              <TableHead className="text-right font-semibold text-foreground pr-4 min-w-[160px]">Actions</TableHead>
+          <TableHeader className="bg-muted/60 sticky top-0 z-10">
+            <TableRow className="border-border hover:bg-transparent">
+              <TableHead className="min-w-[200px]">Stack Project</TableHead>
+              <TableHead className="min-w-[140px]">Status</TableHead>
+              <TableHead className="min-w-[120px]">Containers</TableHead>
+              <TableHead className="text-right pr-3 min-w-[160px]">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {filteredStacks.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={4} className="py-12 text-center">
-                  <div className="flex flex-col items-center justify-center gap-2 max-w-sm mx-auto">
-                    <div className="h-10 w-10 rounded-full bg-muted flex items-center justify-center text-muted-foreground border border-border/60">
-                      <StackIcon className="h-5 w-5" />
-                    </div>
-                    <p className="text-sm font-semibold text-foreground">No Compose stacks found</p>
-                    <p className="text-xs text-muted-foreground">
-                      Containers with docker-compose labels will automatically group into stacks here.
-                    </p>
-                  </div>
+              <TableRow className="hover:bg-transparent">
+                <TableCell colSpan={4} className="py-10">
+                  <Empty className="border-0 p-4">
+                    <EmptyHeader>
+                      <EmptyMedia variant="icon">
+                        <StackIcon />
+                      </EmptyMedia>
+                      <EmptyTitle>No Compose stacks found</EmptyTitle>
+                      <EmptyDescription>
+                        Containers with docker-compose labels will automatically group into stacks here.
+                      </EmptyDescription>
+                    </EmptyHeader>
+                  </Empty>
                 </TableCell>
               </TableRow>
             ) : (
               filteredStacks.map((s) => (
                 <Fragment key={s.name}>
                   <TableRow
-                    className="hover:bg-muted/40 transition-colors cursor-pointer border-border/50 group"
+                    className="cursor-pointer border-border/60 group"
                     onClick={() => setExpandedStack(expandedStack === s.name ? null : s.name)}
                   >
                     <TableCell className="font-medium">
                       <div className="flex items-center gap-2.5">
-                        <div className="p-1.5 rounded-lg bg-primary/10 text-primary border border-primary/20">
-                          <StackIcon className="w-4 h-4" weight="fill" />
+                        <div className="size-7 rounded-md bg-primary/10 text-primary border border-primary/20 flex items-center justify-center shrink-0">
+                          <StackIcon className="size-3.5" weight="duotone" />
                         </div>
                         <span className="font-semibold text-foreground group-hover:text-primary transition-colors">
                           {s.name}
@@ -161,27 +170,13 @@ export function Stacks() {
                       </div>
                     </TableCell>
                     <TableCell>
-                      {s.status === "Running" && (
-                        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
-                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                          <span>Running</span>
-                        </span>
-                      )}
-                      {s.status === "Partially Running" && (
-                        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium bg-amber-500/10 text-amber-500 border border-amber-500/20">
-                          <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-                          <span>Degraded</span>
-                        </span>
-                      )}
-                      {s.status === "Stopped" && (
-                        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium bg-zinc-500/10 text-zinc-400 border border-zinc-500/20">
-                          <span>Stopped</span>
-                        </span>
-                      )}
+                      {s.status === "Running" && <StatusBadge status="running" label="Running" />}
+                      {s.status === "Partially Running" && <StatusBadge status="paused" label="Degraded" />}
+                      {s.status === "Stopped" && <StatusBadge status="exited" label="Stopped" />}
                     </TableCell>
                     <TableCell>
-                      <div className="flex items-center gap-1.5 text-xs font-mono text-muted-foreground">
-                        <span className={`font-bold ${s.runningCount > 0 ? "text-emerald-500" : "text-foreground"}`}>
+                      <div className="flex items-center gap-1.5 text-xs font-mono tabular-nums text-muted-foreground">
+                        <span className={`font-semibold ${s.runningCount > 0 ? "text-success" : "text-foreground"}`}>
                           {s.runningCount}
                         </span>
                         <span>/</span>
@@ -240,7 +235,7 @@ export function Stacks() {
                   {expandedStack === s.name && (
                     <TableRow className="bg-muted/20 border-b border-border/60">
                       <TableCell colSpan={4} className="p-0">
-                        <div className="p-3 pl-10 space-y-2">
+                        <div className="p-3 pl-10 flex flex-col gap-2">
                           {s.containers.map((c: any) => (
                             <div
                               key={c.Id}

@@ -7,13 +7,13 @@ export function escapeRegExp(value: string): string {
 export function getLogLineStyle(line: string): string {
   const lower = line.toLowerCase();
   if (lower.includes("error") || lower.includes("fail") || lower.includes("fatal") || lower.includes("panic")) {
-    return "text-red-400";
+    return "text-destructive";
   }
-  if (lower.includes("warn")) return "text-amber-400";
-  if (lower.includes("info")) return "text-blue-400";
-  if (lower.includes("success") || lower.includes("ready")) return "text-emerald-400";
-  if (lower.includes("debug")) return "text-violet-400";
-  return "text-neutral-300";
+  if (lower.includes("warn")) return "text-warning";
+  if (lower.includes("info")) return "text-info";
+  if (lower.includes("success") || lower.includes("ready")) return "text-success";
+  if (lower.includes("debug")) return "text-terminal-muted";
+  return "text-terminal-foreground";
 }
 
 export function highlightSearchMatch(text: string, query: string): ReactNode {
@@ -29,7 +29,7 @@ export function highlightSearchMatch(text: string, query: string): ReactNode {
     part.toLowerCase() === lowerQuery ? (
       <mark
         key={idx}
-        className="bg-amber-400/30 text-amber-200 ring-1 ring-amber-400/50 rounded-[3px] px-0.5 font-semibold"
+        className="bg-warning/25 text-foreground ring-1 ring-warning/50 rounded-[3px] px-0.5 font-semibold"
       >
         {part}
       </mark>

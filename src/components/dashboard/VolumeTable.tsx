@@ -27,9 +27,19 @@ import { DataTablePagination } from "./DataTablePagination";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Badge } from "@/components/ui/badge";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
+import { HardDrivesIcon } from "@phosphor-icons/react";
 
 interface VolumeTableProps {
   volumes: VolumeSummary[];
@@ -114,36 +124,41 @@ export const VolumeTable = memo(function VolumeTable({ volumes, onRefresh, selec
       tabIndex={0}
       role="region"
       aria-label="Volumes list"
-      className="rounded-xl border border-border/80 bg-card shadow-xs overflow-x-auto text-sm focus-visible:ring-1 focus-visible:ring-primary focus-visible:outline-none"
+      className="rounded-lg border border-border bg-card overflow-x-auto text-xs focus-visible:ring-1 focus-visible:ring-primary focus-visible:outline-none"
     >
       <Table>
-        <TableHeader className="bg-muted/90 sticky top-0 z-10">
-          <TableRow className="border-border/60 hover:bg-transparent">
-            <TableHead className="w-10 text-center pl-4">
+        <TableHeader className="bg-muted/60 sticky top-0 z-10">
+          <TableRow className="border-border hover:bg-transparent">
+            <TableHead className="w-10 text-center pl-3">
               <Checkbox
                 checked={allSelected ? true : someSelected ? "indeterminate" : false}
                 onCheckedChange={toggleAll}
                 aria-label="Select all volumes"
               />
             </TableHead>
-            <TableHead className="font-semibold text-foreground min-w-[180px]">Name</TableHead>
-            <TableHead className="font-semibold text-foreground w-30">Size</TableHead>
-            <TableHead className="font-semibold text-foreground w-25">Status</TableHead>
-            <TableHead className="font-semibold text-foreground">Driver</TableHead>
-            <TableHead className="font-semibold text-foreground min-w-[200px]">Mountpoint</TableHead>
-            <TableHead className="text-right font-semibold text-foreground pr-4 min-w-[100px]">Actions</TableHead>
+            <TableHead className="min-w-[180px]">Name</TableHead>
+            <TableHead className="w-30">Size</TableHead>
+            <TableHead className="w-25">Status</TableHead>
+            <TableHead>Driver</TableHead>
+            <TableHead className="min-w-[200px]">Mountpoint</TableHead>
+            <TableHead className="text-right pr-3 min-w-[90px]">Actions</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {volumes.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={7} className="py-12 text-center">
-                <div className="flex flex-col items-center justify-center gap-2 max-w-sm mx-auto">
-                  <p className="text-sm font-semibold text-foreground">No volumes found</p>
-                  <p className="text-xs text-muted-foreground">
-                    Create a persistent volume for databases or containers.
-                  </p>
-                </div>
+            <TableRow className="hover:bg-transparent">
+              <TableCell colSpan={7} className="py-10">
+                <Empty className="border-0 p-4">
+                  <EmptyHeader>
+                    <EmptyMedia variant="icon">
+                      <HardDrivesIcon />
+                    </EmptyMedia>
+                    <EmptyTitle>No volumes found</EmptyTitle>
+                    <EmptyDescription>
+                      Create a persistent volume for databases or containers.
+                    </EmptyDescription>
+                  </EmptyHeader>
+                </Empty>
               </TableCell>
             </TableRow>
           ) : (
@@ -154,52 +169,54 @@ export const VolumeTable = memo(function VolumeTable({ volumes, onRefresh, selec
               const refCount = dfData?.UsageData?.RefCount || 0;
 
               return (
-                <TableRow key={vol.Name} className={`hover:bg-muted/30 transition-colors group cursor-pointer ${isSelected ? "bg-primary/5" : ""}`} onClick={(e) => toggleSelection(e, vol.Name)}>
-                  <TableCell className="pl-4" onClick={(e) => toggleSelection(e, vol.Name)}>
+                <TableRow key={vol.Name} className={`group cursor-pointer border-border/60 ${isSelected ? "bg-primary/8 hover:bg-primary/12" : ""}`} onClick={(e) => toggleSelection(e, vol.Name)}>
+                  <TableCell className="pl-3" onClick={(e) => toggleSelection(e, vol.Name)}>
                     <Checkbox checked={isSelected} className="pointer-events-none" />
                   </TableCell>
-                  <TableCell className="font-medium border-l border-transparent">
+                  <TableCell className="font-medium text-foreground">
                     {vol.Name.substring(0, 32)}{vol.Name.length > 32 ? '...' : ''}
                   </TableCell>
-                  <TableCell className="text-muted-foreground whitespace-nowrap">
+                  <TableCell className="text-muted-foreground font-mono tabular-nums whitespace-nowrap">
                     {formatSize(size)}
                   </TableCell>
-                  <TableCell className="text-muted-foreground">
+                  <TableCell>
                     {refCount > 0 ? (
-                      <span className="text-green-500 font-medium">In Use</span>
+                      <Badge variant="success">In Use</Badge>
                     ) : (
-                      <span className="text-neutral-500">Unused</span>
+                      <Badge variant="secondary">Unused</Badge>
                     )}
                   </TableCell>
                   <TableCell className="text-muted-foreground">
                     {vol.Driver}
                   </TableCell>
-                  <TableCell className="text-muted-foreground text-xs truncate max-w-[250px]" title={vol.Mountpoint}>
+                  <TableCell className="text-muted-foreground text-xs font-mono truncate max-w-[250px]" title={vol.Mountpoint}>
                     <span className="cursor-pointer hover:text-primary transition-colors" onClick={(e) => { e.stopPropagation(); navigator.clipboard.writeText(vol.Mountpoint); toast.success("Mountpoint Copied!"); }}>
                       {vol.Mountpoint}
                     </span>
                   </TableCell>
-                  <TableCell className="text-right pr-4">
+                  <TableCell className="text-right pr-3">
                     <div className="flex justify-end gap-1" onClick={e => e.stopPropagation()}>
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground">
-                            <DotsThreeVerticalIcon className="h-5 w-5" />
+                          <Button variant="ghost" size="icon-sm" className="text-muted-foreground">
+                            <DotsThreeVerticalIcon />
                           </Button>
                         </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-56">
-                          <DropdownMenuItem onClick={() => handleBackup(vol.Name)}>
-                            <DownloadIcon className="mr-2 h-4 w-4" /> Backup Volume
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onClick={async () => {
-                            await navigator.clipboard.writeText(vol.Mountpoint);
-                            toast.success("Mountpoint copied!");
-                          }}>
-                            <CopyIcon className="mr-2 h-4 w-4" /> Copy Mountpoint
-                          </DropdownMenuItem>
-                          <DropdownMenuItem className="text-red-600 focus:text-red-600" onClick={() => setVolumeToDelete(vol.Name)}>
-                            <TrashIcon className="mr-2 h-4 w-4" /> Delete volume
-                          </DropdownMenuItem>
+                        <DropdownMenuContent align="end" className="w-52">
+                          <DropdownMenuGroup>
+                            <DropdownMenuItem onClick={() => handleBackup(vol.Name)}>
+                              <DownloadIcon /> Backup Volume
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={async () => {
+                              await navigator.clipboard.writeText(vol.Mountpoint);
+                              toast.success("Mountpoint copied!");
+                            }}>
+                              <CopyIcon /> Copy Mountpoint
+                            </DropdownMenuItem>
+                            <DropdownMenuItem variant="destructive" onClick={() => setVolumeToDelete(vol.Name)}>
+                              <TrashIcon /> Delete volume
+                            </DropdownMenuItem>
+                          </DropdownMenuGroup>
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </div>

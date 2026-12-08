@@ -56,14 +56,13 @@ export function Dashboard() {
   );
 
   return (
-    <div className="space-y-6">
-      {/* Page Header with Quick Actions */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-2xl font-bold tracking-tight text-foreground">
+          <h2 className="text-xl font-semibold tracking-tight text-foreground">
             System Overview
           </h2>
-          <p className="text-sm text-muted-foreground mt-0.5">
+          <p className="text-xs text-muted-foreground mt-0.5">
             Real-time container infrastructure, host metrics, and quick workflows.
           </p>
         </div>
@@ -73,9 +72,8 @@ export function Dashboard() {
             variant="outline"
             size="sm"
             onClick={() => setPullModalOpen(true)}
-            className="gap-1.5 text-xs font-medium"
           >
-            <ArrowDownIcon className="h-3.5 w-3.5" />
+            <ArrowDownIcon data-icon="inline-start" />
             Pull Image
           </Button>
 
@@ -83,18 +81,16 @@ export function Dashboard() {
             variant="outline"
             size="sm"
             onClick={() => setRunModalOpen(true)}
-            className="gap-1.5 text-xs font-medium"
           >
-            <PlayIcon className="h-3.5 w-3.5" />
+            <PlayIcon data-icon="inline-start" />
             New Container
           </Button>
 
           <Button
             size="sm"
             onClick={() => navigate("/starters")}
-            className="gap-1.5 text-xs font-medium bg-primary text-primary-foreground shadow-xs"
           >
-            <RocketLaunchIcon className="h-3.5 w-3.5" weight="fill" />
+            <RocketLaunchIcon data-icon="inline-start" weight="fill" />
             Dev Starters
           </Button>
 
@@ -103,14 +99,13 @@ export function Dashboard() {
               <Button
                 variant="destructive"
                 size="sm"
-                className="gap-1.5 text-xs font-medium"
                 title="System Prune"
               >
-                <BroomIcon className="h-3.5 w-3.5" />
+                <BroomIcon data-icon="inline-start" />
                 Prune
               </Button>
             </AlertDialogTrigger>
-            <AlertDialogContent className="rounded-xl border border-border shadow-xl">
+            <AlertDialogContent>
               <AlertDialogHeader>
                 <AlertDialogTitle>Execute System Prune?</AlertDialogTitle>
                 <AlertDialogDescription>
@@ -131,8 +126,7 @@ export function Dashboard() {
         </div>
       </div>
 
-      {/* Metrics Row */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <MetricCard
           title="Containers"
           value={`${runningCount} / ${containers.length}`}
@@ -163,20 +157,18 @@ export function Dashboard() {
         />
       </div>
 
-      {/* Resource Telemetry Chart */}
       <div>
         <ResourceChart />
       </div>
 
-      {/* Top Active Workloads Table */}
-      <div className="space-y-3">
+      <div className="flex flex-col gap-2.5">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <CubeIcon className="w-5 h-5 text-primary" weight="fill" />
-            <h3 className="text-base font-semibold text-foreground">
+            <CubeIcon className="size-4 text-primary" weight="duotone" />
+            <h3 className="text-sm font-semibold text-foreground">
               Container Workloads
             </h3>
-            <span className="text-xs font-mono text-muted-foreground bg-muted px-2 py-0.5 rounded-full border border-border/50">
+            <span className="text-[11px] font-mono tabular-nums text-muted-foreground bg-muted px-2 py-0.5 rounded-full border border-border">
               {containers.length} total
             </span>
           </div>
@@ -184,10 +176,10 @@ export function Dashboard() {
             variant="ghost"
             size="sm"
             onClick={() => navigate("/containers")}
-            className="text-xs font-medium text-primary hover:text-primary/80 gap-1.5 h-8 px-2.5"
+            className="text-primary hover:text-primary"
           >
             <span>Manage All</span>
-            <ArrowRightIcon className="w-3.5 h-3.5" />
+            <ArrowRightIcon data-icon="inline-end" />
           </Button>
         </div>
 

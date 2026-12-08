@@ -4,6 +4,14 @@ import { TableActionsBar } from "@/components/dashboard/TableActionsBar";
 import { useState, useMemo, useEffect } from "react";
 import { LockKeyIcon, ShieldCheckIcon } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import { toast } from "sonner";
 import { Command } from "@tauri-apps/plugin-shell";
 
@@ -56,34 +64,33 @@ export function Registries() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-2xl font-bold tracking-tight text-foreground">
+          <h2 className="text-xl font-semibold tracking-tight text-foreground">
             Registries & Credentials
           </h2>
-          <p className="text-sm text-muted-foreground mt-0.5">
+          <p className="text-xs text-muted-foreground mt-0.5">
             Manage authenticated container registries and Docker Hub credentials.
           </p>
         </div>
-        <Button onClick={handleExternalLogin} className="gap-2 text-xs font-medium">
-          <LockKeyIcon className="h-4 w-4" />
+        <Button size="sm" onClick={handleExternalLogin}>
+          <LockKeyIcon data-icon="inline-start" />
           <span>Add / Login</span>
         </Button>
       </div>
 
-      {/* Modern Telemetry Banner */}
       <div className="grid gap-3 sm:grid-cols-2">
-        <div className="rounded-xl border border-border/70 bg-card p-4 space-y-2">
+        <div className="rounded-lg border border-border bg-card p-3.5 flex flex-col gap-1.5">
           <div className="flex items-center justify-between text-xs text-muted-foreground font-medium">
             <span>Stored Credentials</span>
-            <span className="font-mono text-foreground font-bold">
+            <span className="font-mono tabular-nums text-foreground font-semibold">
               {registries.length} Authenticated
             </span>
           </div>
-          <div className="flex items-center gap-3 text-xs font-mono">
-            <span className="inline-flex items-center gap-1.5 text-emerald-500 font-semibold">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+          <div className="flex items-center gap-2.5 text-xs font-mono">
+            <span className="inline-flex items-center gap-1.5 text-success font-semibold">
+              <span className="size-1.5 rounded-full bg-success" />
               Active Session
             </span>
             <span className="text-muted-foreground/40">•</span>
@@ -91,10 +98,10 @@ export function Registries() {
           </div>
         </div>
 
-        <div className="rounded-xl border border-border/70 bg-card p-4 space-y-2">
+        <div className="rounded-lg border border-border bg-card p-3.5 flex flex-col gap-1.5">
           <div className="flex items-center justify-between text-xs text-muted-foreground font-medium">
             <span>Default Upstream</span>
-            <span className="font-mono text-foreground font-bold">index.docker.io/v1/</span>
+            <span className="font-mono text-foreground font-semibold">index.docker.io/v1/</span>
           </div>
           <p className="text-xs text-muted-foreground">
             Official Docker Hub repository index with public & private namespace access
@@ -115,52 +122,47 @@ export function Registries() {
         tabIndex={0}
         role="region"
         aria-label="Registries list"
-        className="rounded-xl border border-border/80 bg-card shadow-xs overflow-x-auto text-sm focus-visible:ring-1 focus-visible:ring-primary focus-visible:outline-none"
+        className="rounded-lg border border-border bg-card overflow-x-auto text-xs focus-visible:ring-1 focus-visible:ring-primary focus-visible:outline-none"
       >
         <Table>
-          <TableHeader className="bg-muted/90 sticky top-0 z-10">
-            <TableRow className="border-border/60 hover:bg-transparent">
-              <TableHead className="font-semibold text-foreground min-w-[240px]">Registry URL</TableHead>
-              <TableHead className="font-semibold text-foreground min-w-[140px]">Auth Status</TableHead>
-              <TableHead className="font-semibold text-foreground min-w-[140px]">Type</TableHead>
+          <TableHeader className="bg-muted/60 sticky top-0 z-10">
+            <TableRow className="border-border hover:bg-transparent">
+              <TableHead className="min-w-[240px]">Registry URL</TableHead>
+              <TableHead className="min-w-[140px]">Auth Status</TableHead>
+              <TableHead className="min-w-[140px]">Type</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {filteredRegistries.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={3} className="py-12 text-center">
-                  <div className="flex flex-col items-center justify-center gap-2 max-w-sm mx-auto">
-                    <div className="h-10 w-10 rounded-full bg-muted flex items-center justify-center text-muted-foreground border border-border/60">
-                      <ShieldCheckIcon className="h-5 w-5" />
-                    </div>
-                    <p className="text-sm font-semibold text-foreground">No authenticated registries</p>
-                    <p className="text-xs text-muted-foreground">
-                      Use the "Add / Login" button above to log into Docker Hub or a private registry.
-                    </p>
-                  </div>
+              <TableRow className="hover:bg-transparent">
+                <TableCell colSpan={3} className="py-10">
+                  <Empty className="border-0 p-4">
+                    <EmptyHeader>
+                      <EmptyMedia variant="icon">
+                        <ShieldCheckIcon />
+                      </EmptyMedia>
+                      <EmptyTitle>No authenticated registries</EmptyTitle>
+                      <EmptyDescription>
+                        Use the &quot;Add / Login&quot; button above to log into Docker Hub or a private registry.
+                      </EmptyDescription>
+                    </EmptyHeader>
+                  </Empty>
                 </TableCell>
               </TableRow>
             ) : (
               filteredRegistries.map((r, i) => (
-                <TableRow key={i} className="hover:bg-muted/40 transition-colors border-border/50">
+                <TableRow key={i} className="border-border/60">
                   <TableCell className="font-mono text-xs font-semibold text-foreground">
                     {r.registry}
                   </TableCell>
                   <TableCell>
-                    <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                      <span>Authenticated</span>
-                    </span>
+                    <Badge variant="success">Authenticated</Badge>
                   </TableCell>
                   <TableCell>
                     {r.isDockerHub ? (
-                      <span className="text-xs font-mono px-2 py-0.5 rounded bg-primary/10 text-primary border border-primary/20">
-                        Docker Hub
-                      </span>
+                      <Badge variant="info" className="font-mono">Docker Hub</Badge>
                     ) : (
-                      <span className="text-xs font-mono px-2 py-0.5 rounded bg-muted text-muted-foreground border border-border/50">
-                        Private Registry
-                      </span>
+                      <Badge variant="secondary" className="font-mono">Private Registry</Badge>
                     )}
                   </TableCell>
                 </TableRow>

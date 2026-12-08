@@ -80,42 +80,41 @@ export function Volumes() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="flex flex-col gap-5">
+      <div className="flex items-center justify-between gap-3">
         <div>
-          <h2 className="text-2xl font-bold tracking-tight">Volumes</h2>
-          <p className="text-muted-foreground text-sm">Manage persistent Docker storage volumes.</p>
+          <h2 className="text-xl font-semibold tracking-tight text-foreground">Volumes</h2>
+          <p className="text-muted-foreground text-xs mt-0.5">Manage persistent Docker storage volumes.</p>
         </div>
-        <Button className="gap-2" onClick={() => setCreateModalOpen(true)}>
-          <PlusIcon className="h-4 w-4" />
+        <Button size="sm" onClick={() => setCreateModalOpen(true)}>
+          <PlusIcon data-icon="inline-start" />
           Create Volume
         </Button>
       </div>
 
-      {/* Modern Telemetry Banner */}
       <div className="grid gap-3 sm:grid-cols-2">
-        <div className="rounded-xl border border-border/70 bg-card p-4 space-y-2">
+        <div className="rounded-lg border border-border bg-card p-3.5 flex flex-col gap-1.5">
           <div className="flex items-center justify-between text-xs text-muted-foreground font-medium">
             <span>Storage Volumes</span>
-            <span className="font-mono text-foreground font-bold">{volumes.length} Total</span>
+            <span className="font-mono tabular-nums text-foreground font-semibold">{volumes.length} Total</span>
           </div>
-          <div className="flex items-center gap-3 text-xs font-mono">
+          <div className="flex items-center gap-2.5 text-xs font-mono tabular-nums">
             <span className="text-primary font-semibold">
               {volumes.length - unusedCount} Attached
             </span>
             {unusedCount > 0 && (
               <>
                 <span className="text-muted-foreground/40">•</span>
-                <span className="text-amber-500 font-semibold">{unusedCount} Unused</span>
+                <span className="text-warning font-semibold">{unusedCount} Unused</span>
               </>
             )}
           </div>
         </div>
 
-        <div className="rounded-xl border border-border/70 bg-card p-4 space-y-2">
+        <div className="rounded-lg border border-border bg-card p-3.5 flex flex-col gap-1.5">
           <div className="flex items-center justify-between text-xs text-muted-foreground font-medium">
             <span>Volume Disk Allocation</span>
-            <span className="font-mono text-foreground font-bold">{formatBytes(totalSize)}</span>
+            <span className="font-mono tabular-nums text-foreground font-semibold">{formatBytes(totalSize)}</span>
           </div>
           <p className="text-xs text-muted-foreground">
             Persistent storage space utilized across Docker volumes

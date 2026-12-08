@@ -10,15 +10,17 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Spinner } from "@/components/ui/spinner";
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { NetworkIcon, SpinnerGapIcon } from "@phosphor-icons/react";
+import { NetworkIcon } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { useStore } from "@/store/useStore";
 
@@ -60,18 +62,18 @@ export function CreateNetworkModal({ open, onOpenChange }: CreateNetworkModalPro
       <DialogContent className="sm:max-w-[420px]">
         <form onSubmit={handleCreate}>
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <NetworkIcon className="h-5 w-5 text-primary" />
+            <DialogTitle className="flex items-center gap-2 text-base">
+              <NetworkIcon className="size-4 text-muted-foreground" weight="duotone" />
               Create Docker Network
             </DialogTitle>
-            <DialogDescription>
+            <DialogDescription className="text-xs">
               Create an isolated network to connect your containers.
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-4 py-4">
-            <div className="space-y-2">
-              <Label htmlFor="net-name">Network Name</Label>
+          <FieldGroup className="py-4">
+            <Field>
+              <FieldLabel htmlFor="net-name">Network Name</FieldLabel>
               <Input
                 id="net-name"
                 placeholder="e.g. backend-net or custom-bridge"
@@ -81,23 +83,25 @@ export function CreateNetworkModal({ open, onOpenChange }: CreateNetworkModalPro
                 autoFocus
                 required
               />
-            </div>
+            </Field>
 
-            <div className="space-y-2">
-              <Label htmlFor="net-driver">Driver</Label>
+            <Field>
+              <FieldLabel htmlFor="net-driver">Driver</FieldLabel>
               <Select value={driver} onValueChange={setDriver} disabled={loading}>
                 <SelectTrigger id="net-driver">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="bridge">bridge (Standard local bridge)</SelectItem>
-                  <SelectItem value="host">host (Use host network directly)</SelectItem>
-                  <SelectItem value="overlay">overlay (Multi-host overlay)</SelectItem>
-                  <SelectItem value="macvlan">macvlan (Assign MAC address)</SelectItem>
+                  <SelectGroup>
+                    <SelectItem value="bridge">bridge (Standard local bridge)</SelectItem>
+                    <SelectItem value="host">host (Use host network directly)</SelectItem>
+                    <SelectItem value="overlay">overlay (Multi-host overlay)</SelectItem>
+                    <SelectItem value="macvlan">macvlan (Assign MAC address)</SelectItem>
+                  </SelectGroup>
                 </SelectContent>
               </Select>
-            </div>
-          </div>
+            </Field>
+          </FieldGroup>
 
           <DialogFooter>
             <Button
@@ -108,8 +112,8 @@ export function CreateNetworkModal({ open, onOpenChange }: CreateNetworkModalPro
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={loading || !name.trim()} className="gap-2">
-              {loading && <SpinnerGapIcon className="h-4 w-4 animate-spin" />}
+            <Button type="submit" disabled={loading || !name.trim()}>
+              {loading && <Spinner data-icon="inline-start" />}
               {loading ? "Creating..." : "Create Network"}
             </Button>
           </DialogFooter>

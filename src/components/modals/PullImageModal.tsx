@@ -9,14 +9,16 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
+import { Progress } from "@/components/ui/progress";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Spinner } from "@/components/ui/spinner";
+import { cn } from "@/lib/utils";
 import {
   ArrowDownIcon,
-  SpinnerGapIcon,
   MagnifyingGlassIcon,
   TagIcon,
   StarIcon,
@@ -308,38 +310,42 @@ export function PullImageModal({ open, onOpenChange }: PullImageModalProps) {
     <Dialog open={open} onOpenChange={(v) => !isPulling && onOpenChange(v)}>
       <DialogContent className="sm:max-w-3xl max-h-[90vh] flex flex-col p-6 gap-0">
         <form onSubmit={handlePull} className="flex flex-col flex-1 overflow-hidden">
-          <DialogHeader className="pb-4">
-            <DialogTitle className="flex items-center gap-2">
-              <ArrowDownIcon className="h-5 w-5 text-primary" />
+          <DialogHeader className="pb-3">
+            <DialogTitle className="flex items-center gap-2 text-base">
+              <ArrowDownIcon className="size-4 text-muted-foreground" weight="duotone" />
               Pull Docker Image
             </DialogTitle>
-            <DialogDescription>
+            <DialogDescription className="text-xs">
               Search Docker Hub for official repositories, inspect tags, and pull with live status.
             </DialogDescription>
           </DialogHeader>
 
-          <div ref={containerRef} className="space-y-4 py-2 flex-1 overflow-y-auto pr-1">
-            {/* Input with Search & Loading icons */}
-            <div className="space-y-2 relative">
-              <Label htmlFor="image-name" className="text-sm font-medium flex items-center justify-between">
-                <span>Image & Tag</span>
+          <FieldGroup ref={containerRef} className="gap-3.5 py-2 flex-1 overflow-y-auto pr-1">
+            <Field className="relative">
+              <div className="flex items-center justify-between gap-2">
+                <FieldLabel htmlFor="image-name" className="text-xs">
+                  Image & Tag
+                </FieldLabel>
                 {repoPart && (
-                  <span className="text-xs font-mono text-muted-foreground">
-                    Target: <span className="text-primary font-semibold">{repoPart}{colonIndex !== -1 ? `:${tagPart || "latest"}` : ":latest"}</span>
+                  <span className="text-[11px] font-mono text-muted-foreground">
+                    Target:{" "}
+                    <span className="text-foreground font-semibold">
+                      {repoPart}
+                      {colonIndex !== -1 ? `:${tagPart || "latest"}` : ":latest"}
+                    </span>
                   </span>
                 )}
-              </Label>
+              </div>
 
-              <div className="relative flex items-center">
-                <div className="absolute left-3 text-muted-foreground pointer-events-none">
+              <InputGroup>
+                <InputGroupAddon align="inline-start">
                   {isSearchingImages || isLoadingTags ? (
-                    <SpinnerGapIcon className="h-4 w-4 animate-spin text-primary" />
+                    <Spinner className="size-3.5 text-info" />
                   ) : (
-                    <MagnifyingGlassIcon className="h-4 w-4" />
+                    <MagnifyingGlassIcon className="size-3.5" />
                   )}
-                </div>
-
-                <Input
+                </InputGroupAddon>
+                <InputGroupInput
                   id="image-name"
                   placeholder="e.g. postgres, redis:alpine, or bitnami/kafka"
                   value={imageInput}
@@ -353,32 +359,32 @@ export function PullImageModal({ open, onOpenChange }: PullImageModalProps) {
                     }
                   }}
                   disabled={isPulling}
-                  className="pl-9 pr-8 font-mono text-sm"
+                  className="font-mono text-xs"
                   autoFocus
                   autoComplete="off"
                 />
-
                 {imageInput && !isPulling && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setImageInput("");
-                      setTags([]);
-                      setImageSuggestions([]);
-                    }}
-                    className="absolute right-2.5 text-muted-foreground hover:text-foreground p-0.5 rounded transition-colors"
-                  >
-                    <XIcon className="h-3.5 w-3.5" />
-                  </button>
+                  <InputGroupAddon align="inline-end">
+                    <InputGroupButton
+                      size="icon-xs"
+                      onClick={() => {
+                        setImageInput("");
+                        setTags([]);
+                        setImageSuggestions([]);
+                      }}
+                      aria-label="Clear image input"
+                    >
+                      <XIcon />
+                    </InputGroupButton>
+                  </InputGroupAddon>
                 )}
-              </div>
+              </InputGroup>
 
-              {/* Autocomplete Dropdown for Image Repositories */}
               {showImageDropdown && imageSuggestions.length > 0 && (
-                <div className="absolute z-50 left-0 right-0 top-full mt-1.5 bg-popover/95 backdrop-blur-md border border-border rounded-lg shadow-xl overflow-hidden max-h-56 overflow-y-auto">
-                  <div className="px-3 py-1.5 text-[11px] font-semibold text-muted-foreground uppercase tracking-wider bg-muted/40 border-b border-border/50 flex justify-between items-center">
+                <div className="absolute z-50 left-0 right-0 top-full mt-1 bg-popover border border-border rounded-lg shadow-lg overflow-hidden max-h-56 overflow-y-auto">
+                  <div className="px-3 py-1.5 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider bg-muted/60 border-b border-border flex justify-between items-center">
                     <span>Docker Hub Matches</span>
-                    <span>Use ↑↓ to navigate, Enter to select</span>
+                    <span>↑↓ navigate · Enter select</span>
                   </div>
                   {imageSuggestions.map((item, idx) => (
                     <button
@@ -386,24 +392,24 @@ export function PullImageModal({ open, onOpenChange }: PullImageModalProps) {
                       type="button"
                       onClick={() => handleSelectImageSuggestion(item.name)}
                       onMouseEnter={() => setHighlightedIndex(idx)}
-                      className={`w-full text-left px-3 py-2 flex flex-col gap-0.5 transition-colors border-b border-border/30 last:border-0 ${highlightedIndex === idx
-                        ? "bg-primary/15 text-foreground"
-                        : "hover:bg-muted/60 text-foreground"
-                        }`}
+                      className={cn(
+                        "w-full text-left px-3 py-2 flex flex-col gap-0.5 transition-colors border-b border-border/50 last:border-0",
+                        highlightedIndex === idx ? "bg-accent text-accent-foreground" : "hover:bg-muted/60 text-foreground"
+                      )}
                     >
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-1.5 font-mono text-xs font-semibold">
-                          <span className="text-primary">{item.name}</span>
+                          <span>{item.name}</span>
                           {item.is_official && (
-                            <span className="inline-flex items-center gap-0.5 text-[10px] bg-blue-500/10 text-blue-500 font-sans px-1.5 py-0.2 rounded border border-blue-500/20 font-medium">
-                              <CheckCircleIcon className="h-3 w-3" weight="fill" />
+                            <Badge variant="info" className="text-[10px] py-0 h-4 gap-0.5">
+                              <CheckCircleIcon className="size-2.5" weight="fill" />
                               Official
-                            </span>
+                            </Badge>
                           )}
                         </div>
                         {item.star_count > 0 && (
-                          <div className="flex items-center gap-1 text-[11px] text-amber-500/90 font-mono">
-                            <StarIcon className="h-3 w-3" weight="fill" />
+                          <div className="flex items-center gap-1 text-[11px] text-warning font-mono tabular-nums">
+                            <StarIcon className="size-3" weight="fill" />
                             <span>{item.star_count.toLocaleString()}</span>
                           </div>
                         )}
@@ -417,19 +423,18 @@ export function PullImageModal({ open, onOpenChange }: PullImageModalProps) {
                   ))}
                 </div>
               )}
-            </div>
+            </Field>
 
-            {/* Tags Suggestions Section */}
             {repoPart && (
-              <div className="space-y-2 rounded-lg border border-border/70 bg-card/60 p-3">
+              <div className="flex flex-col gap-2 rounded-lg border border-border bg-muted/20 p-3">
                 <div className="flex items-center justify-between">
-                  <Label className="text-xs font-medium flex items-center gap-1.5 text-foreground">
-                    <TagIcon className="h-3.5 w-3.5 text-primary" />
-                    Available Tags for <span className="font-mono text-primary font-semibold">{repoPart}</span>
-                  </Label>
+                  <span className="text-xs font-medium flex items-center gap-1.5 text-foreground">
+                    <TagIcon className="size-3.5 text-muted-foreground" />
+                    Available Tags for <span className="font-mono font-semibold">{repoPart}</span>
+                  </span>
                   {isLoadingTags && (
-                    <span className="text-[11px] text-muted-foreground flex items-center gap-1">
-                      <SpinnerGapIcon className="h-3 w-3 animate-spin text-primary" />
+                    <span className="text-[11px] text-muted-foreground flex items-center gap-1.5">
+                      <Spinner className="size-3" />
                       Fetching tags...
                     </span>
                   )}
@@ -445,27 +450,33 @@ export function PullImageModal({ open, onOpenChange }: PullImageModalProps) {
                             key={tag.name}
                             type="button"
                             onClick={() => handleSelectTag(tag.name)}
-                            className={`group inline-flex items-center gap-1.5 px-2 py-1 rounded-md text-xs font-mono transition-all border ${isSelected
-                              ? "bg-primary text-primary-foreground border-primary shadow-sm font-semibold"
-                              : "bg-muted/50 hover:bg-muted text-foreground border-border/60 hover:border-primary/50"
-                              }`}
+                            className={cn(
+                              "inline-flex items-center gap-1.5 px-2 py-1 rounded-md text-xs font-mono transition-colors border",
+                              isSelected
+                                ? "bg-primary text-primary-foreground border-primary font-semibold"
+                                : "bg-card hover:bg-muted text-foreground border-border"
+                            )}
                           >
                             <span>{tag.name}</span>
                             {tag.full_size && (
                               <span
-                                className={`text-[10px] inline-flex items-center gap-0.5 opacity-75 font-sans ${isSelected ? "text-primary-foreground" : "text-muted-foreground"
-                                  }`}
+                                className={cn(
+                                  "text-[10px] inline-flex items-center gap-0.5 opacity-80 font-sans tabular-nums",
+                                  isSelected ? "text-primary-foreground" : "text-muted-foreground"
+                                )}
                               >
-                                <HardDriveIcon className="h-2.5 w-2.5" />
+                                <HardDriveIcon className="size-2.5" />
                                 {formatBytes(tag.full_size)}
                               </span>
                             )}
                             {tag.last_updated && !tag.full_size && (
                               <span
-                                className={`text-[10px] inline-flex items-center gap-0.5 opacity-75 font-sans ${isSelected ? "text-primary-foreground" : "text-muted-foreground"
-                                  }`}
+                                className={cn(
+                                  "text-[10px] inline-flex items-center gap-0.5 opacity-80 font-sans tabular-nums",
+                                  isSelected ? "text-primary-foreground" : "text-muted-foreground"
+                                )}
                               >
-                                <ClockIcon className="h-2.5 w-2.5" />
+                                <ClockIcon className="size-2.5" />
                                 {formatDate(tag.last_updated)}
                               </span>
                             )}
@@ -476,36 +487,35 @@ export function PullImageModal({ open, onOpenChange }: PullImageModalProps) {
                   </ScrollArea>
                 ) : !isLoadingTags ? (
                   <div className="py-2 text-center text-xs text-muted-foreground">
-                    Type a tag name like <span className="font-mono text-primary">latest</span> or <span className="font-mono text-primary">alpine</span>
+                    Type a tag name like <span className="font-mono text-foreground">latest</span> or <span className="font-mono text-foreground">alpine</span>
                   </div>
                 ) : null}
               </div>
             )}
 
-            {/* Popular Base Images (When input is empty or starting out) */}
             {!imageInput && (
-              <div className="space-y-2 pt-1">
-                <Label className="text-xs text-muted-foreground flex items-center gap-1.5">
-                  <SparkleIcon className="h-3.5 w-3.5 text-amber-500" />
+              <div className="flex flex-col gap-2 pt-1">
+                <span className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                  <SparkleIcon className="size-3.5 text-warning" weight="duotone" />
                   Popular Base Images
-                </Label>
+                </span>
                 <div className="grid grid-cols-2 gap-2">
                   {POPULAR_IMAGES.map((img) => (
                     <button
                       key={img.name}
                       type="button"
                       onClick={() => !isPulling && setImageInput(`${img.name}:${img.tag}`)}
-                      className="flex items-center justify-between p-2 rounded-md border border-border/60 bg-muted/30 hover:bg-primary/10 hover:border-primary/40 transition-colors text-left group"
+                      className="flex items-center justify-between p-2.5 rounded-lg border border-border bg-card hover:bg-accent transition-colors text-left group"
                     >
                       <div className="flex flex-col">
-                        <span className="text-xs font-semibold text-foreground group-hover:text-primary transition-colors">
+                        <span className="text-xs font-semibold text-foreground">
                           {img.label}
                         </span>
                         <span className="text-[11px] font-mono text-muted-foreground">
                           {img.name}:{img.tag}
                         </span>
                       </div>
-                      <Badge variant="outline" className="text-[10px] font-mono py-0 h-4 border-border/50">
+                      <Badge variant="secondary" className="text-[10px] font-mono py-0 h-4">
                         {img.tag}
                       </Badge>
                     </button>
@@ -514,31 +524,28 @@ export function PullImageModal({ open, onOpenChange }: PullImageModalProps) {
               </div>
             )}
 
-            {/* Active Pulling Progress Box */}
             {isPulling && (
-              <div className="p-3.5 rounded-lg border border-primary/30 bg-primary/5 space-y-2.5 animate-in fade-in duration-200">
+              <div className="p-3 rounded-lg border border-border bg-muted/30 flex flex-col gap-2">
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2 text-sm font-semibold text-primary">
-                    <SpinnerGapIcon className="h-4 w-4 animate-spin" />
+                  <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
+                    <Spinner className="size-3.5 text-info" />
                     <span>Pulling Image Layers</span>
                   </div>
                   <Badge variant="secondary" className="text-[10px] font-mono">
                     Docker Engine
                   </Badge>
                 </div>
-                <div className="w-full bg-primary/20 h-1.5 rounded-full overflow-hidden">
-                  <div className="bg-primary h-full w-2/3 animate-pulse rounded-full" />
-                </div>
-                <p className="text-xs font-mono text-muted-foreground truncate bg-background/50 p-2 rounded border border-border/40">
+                <Progress value={66} />
+                <p className="text-xs font-mono text-muted-foreground truncate bg-background px-2 py-1.5 rounded border border-border">
                   {currentStatus || "Contacting registry & verifying digests..."}
                 </p>
               </div>
             )}
-          </div>
+          </FieldGroup>
 
-          <DialogFooter className="pt-4 border-t border-border/60 flex items-center justify-between sm:justify-between w-full">
+          <DialogFooter className="pt-3 border-t border-border flex items-center justify-between sm:justify-between w-full">
             <div className="text-xs text-muted-foreground flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full bg-emerald-500 inline-block" />
+              <span className="size-1.5 rounded-full bg-success inline-block" />
               <span>Docker Hub v2 Online</span>
             </div>
             <div className="flex items-center gap-2">
@@ -553,16 +560,15 @@ export function PullImageModal({ open, onOpenChange }: PullImageModalProps) {
               <Button
                 type="submit"
                 disabled={isPulling || !imageInput.trim()}
-                className="gap-2 font-medium"
               >
                 {isPulling ? (
                   <>
-                    <SpinnerGapIcon className="h-4 w-4 animate-spin" />
+                    <Spinner data-icon="inline-start" />
                     Pulling...
                   </>
                 ) : (
                   <>
-                    <ArrowDownIcon className="h-4 w-4" />
+                    <ArrowDownIcon data-icon="inline-start" />
                     Pull Image
                   </>
                 )}

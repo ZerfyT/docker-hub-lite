@@ -1,6 +1,8 @@
 import { Sidebar } from "./Sidebar";
 import { Header } from "./Header";
-import { ReactNode, useEffect } from "react";
+import { CommandPalette } from "./CommandPalette";
+import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
+import { ReactNode, useEffect, useState } from "react";
 import { useStore } from "@/store/useStore";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
@@ -23,6 +25,7 @@ export function AppLayout({ children }: AppLayoutProps) {
   const isPolling = useStore((s) => s.isPolling);
   const pollingInterval = useStore((s) => s.pollingInterval);
   const enableTelemetry = useStore((s) => s.enableTelemetry);
+  const [commandOpen, setCommandOpen] = useState(false);
   const fetchAllData = useStore((s) => s.fetchAllData);
   const fetchDockerState = useStore((s) => s.fetchDockerState);
   const fetchContainers = useStore((s) => s.fetchContainers);
@@ -144,14 +147,15 @@ export function AppLayout({ children }: AppLayoutProps) {
   ]);
 
   return (
-    <div className="flex h-screen w-full bg-background overflow-hidden text-foreground">
-      <Sidebar className="w-64 shrink-0" />
-      <div className="flex flex-col flex-1 min-w-0">
-        <Header />
-        <main className="flex-1 overflow-y-auto p-6 bg-gradient-to-b from-muted/20 via-background to-background">
-          <div className="max-w-7xl mx-auto space-y-6 pb-12">{children}</div>
+    <SidebarProvider className="h-screen w-full bg-background overflow-hidden text-foreground">
+      <Sidebar />
+      <SidebarInset className="flex flex-col flex-1 min-w-0 h-screen overflow-hidden">
+        <Header onOpenCommandPalette={() => setCommandOpen(true)} />
+        <main className="flex-1 min-h-0 overflow-y-auto p-5 bg-background">
+          <div className="max-w-7xl mx-auto flex flex-col gap-5 pb-8">{children}</div>
         </main>
-      </div>
-    </div>
+      </SidebarInset>
+      <CommandPalette open={commandOpen} onOpenChange={setCommandOpen} />
+    </SidebarProvider>
   );
 }

@@ -1,9 +1,12 @@
 import { useState, useEffect } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { Card, CardContent } from "@/components/ui/card";
-import { ArrowsClockwiseIcon, CpuIcon, HardDriveIcon, HardDrivesIcon, GlobeIcon } from "@phosphor-icons/react";
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import { Progress } from "@/components/ui/progress";
+import { ArrowsClockwiseIcon, ChartLineUpIcon, CpuIcon, HardDriveIcon, HardDrivesIcon, GlobeIcon } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { cn } from "@/lib/utils";
 import { ContainerStatsChart } from "../../components/dashboard/ContainerStatsChart";
 
 export function StatsTab({ containerId, isRunning }: { containerId: string; isRunning: boolean }) {
@@ -82,8 +85,18 @@ export function StatsTab({ containerId, isRunning }: { containerId: string; isRu
 
   if (!isRunning) {
     return (
-      <div className="flex h-full items-center justify-center border border-dashed border-border/70 rounded-xl text-muted-foreground p-8 font-mono text-sm bg-muted/10">
-        Container is stopped. Start the container to stream real-time metrics.
+      <div className="flex h-full items-center justify-center bg-card p-6">
+        <Empty className="border-0">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <ChartLineUpIcon />
+            </EmptyMedia>
+            <EmptyTitle>Telemetry Unavailable</EmptyTitle>
+            <EmptyDescription>
+              Start the container to stream real-time CPU, memory, and I/O metrics.
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
       </div>
     );
   }
@@ -138,15 +151,12 @@ export function StatsTab({ containerId, isRunning }: { containerId: string; isRu
   }
 
   return (
-    <div className="flex flex-col h-full w-full min-h-0 overflow-hidden rounded-xl border border-border/70 bg-card">
-      <div className="flex items-center justify-between p-4 pb-2 border-b border-border/40">
-        <div className="flex items-center gap-2">
-          <span className="relative flex h-2.5 w-2.5">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-            <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
-          </span>
-          <div>
-            <h3 className="font-semibold text-sm text-foreground">
+    <div className="flex flex-col h-full w-full min-h-0 overflow-hidden bg-card">
+      <div className="shrink-0 flex items-center justify-between px-3.5 py-2.5 border-b border-border">
+        <div className="flex items-center gap-2.5">
+          <span className="size-2 rounded-full bg-success shrink-0" />
+          <div className="flex flex-col">
+            <h3 className="font-semibold text-xs text-foreground">
               Container Telemetry & Hardware Gauges
             </h3>
             <p className="text-[11px] text-muted-foreground">Streaming sampled every 4 seconds</p>
@@ -158,114 +168,93 @@ export function StatsTab({ containerId, isRunning }: { containerId: string; isRu
           size="sm"
           onClick={fetchStats}
           disabled={loading}
-          className="h-8 gap-1.5 text-xs rounded-lg"
         >
-          <ArrowsClockwiseIcon className={`h-3.5 w-3.5 ${loading ? "animate-spin text-primary" : ""}`} />
+          <ArrowsClockwiseIcon data-icon="inline-start" className={cn(loading && "animate-spin text-info")} />
           <span>Refresh</span>
         </Button>
       </div>
 
       <ScrollArea className="flex-1 w-full p-4">
-        {/* Metric Summary Cards */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
-          {/* CPU Card */}
-          <Card className="rounded-xl border border-border/70 bg-card shadow-xs">
-            <CardContent className="p-3.5 space-y-1.5">
+          <Card>
+            <CardContent className="p-3.5 flex flex-col gap-1.5">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
                   CPU
                 </span>
-                <div className="p-1.5 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400">
-                  <CpuIcon className="h-4 w-4" weight="fill" />
+                <div className="size-6 rounded-md bg-info/10 text-info flex items-center justify-center">
+                  <CpuIcon className="size-3.5" weight="duotone" />
                 </div>
               </div>
-              <div className="text-xl font-bold font-mono tracking-tight text-foreground">
+              <div className="text-xl font-bold font-mono tabular-nums tracking-tight text-foreground">
                 {currentCpuPerc.toFixed(1)}%
               </div>
-              <p className="text-[11px] text-muted-foreground">{onlineCpus} core(s) allocated</p>
-              <div className="w-full bg-muted/60 h-1 rounded-full overflow-hidden">
-                <div
-                  className="bg-blue-500 h-full transition-all duration-300"
-                  style={{ width: `${Math.min(100, currentCpuPerc)}%` }}
-                />
-              </div>
+              <p className="text-[11px] text-muted-foreground tabular-nums">{onlineCpus} core(s) allocated</p>
+              <Progress value={Math.min(100, currentCpuPerc)} />
             </CardContent>
           </Card>
 
-          {/* Memory Card */}
-          <Card className="rounded-xl border border-border/70 bg-card shadow-xs">
-            <CardContent className="p-3.5 space-y-1.5">
+          <Card>
+            <CardContent className="p-3.5 flex flex-col gap-1.5">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
                   Memory
                 </span>
-                <div className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-                  <HardDriveIcon className="h-4 w-4" weight="fill" />
+                <div className="size-6 rounded-md bg-success/10 text-success flex items-center justify-center">
+                  <HardDriveIcon className="size-3.5" weight="duotone" />
                 </div>
               </div>
-              <div className="text-xl font-bold font-mono tracking-tight text-foreground truncate">
+              <div className="text-xl font-bold font-mono tabular-nums tracking-tight text-foreground truncate">
                 {currentMemUsage}
               </div>
-              <p className="text-[11px] text-muted-foreground truncate">
+              <p className="text-[11px] text-muted-foreground tabular-nums truncate">
                 {currentMemPerc.toFixed(1)}% of {currentMemLimit}
               </p>
-              <div className="w-full bg-muted/60 h-1 rounded-full overflow-hidden">
-                <div
-                  className="bg-emerald-500 h-full transition-all duration-300"
-                  style={{ width: `${Math.min(100, currentMemPerc)}%` }}
-                />
-              </div>
+              <Progress value={Math.min(100, currentMemPerc)} />
             </CardContent>
           </Card>
 
-          {/* Network Card */}
-          <Card className="rounded-xl border border-border/70 bg-card shadow-xs">
-            <CardContent className="p-3.5 space-y-1.5">
+          <Card>
+            <CardContent className="p-3.5 flex flex-col gap-1.5">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
                   Network (RX/TX)
                 </span>
-                <div className="p-1.5 rounded-lg bg-violet-500/10 text-violet-600 dark:text-violet-400">
-                  <GlobeIcon className="h-4 w-4" weight="fill" />
+                <div className="size-6 rounded-md bg-secondary text-foreground flex items-center justify-center">
+                  <GlobeIcon className="size-3.5" weight="duotone" />
                 </div>
               </div>
-              <div className="text-lg font-bold font-mono tracking-tight text-foreground truncate">
+              <div className="text-lg font-bold font-mono tabular-nums tracking-tight text-foreground truncate">
                 {formatBytes(currentNetRx)}
               </div>
-              <p className="text-[11px] font-mono text-muted-foreground truncate">
+              <p className="text-[11px] font-mono tabular-nums text-muted-foreground truncate">
                 TX: {formatBytes(currentNetTx)}
               </p>
-              <div className="w-full bg-violet-500/20 h-1 rounded-full overflow-hidden">
-                <div className="bg-violet-500 h-full w-2/3" />
-              </div>
+              <Progress value={currentNetRx > 0 ? 66 : 0} />
             </CardContent>
           </Card>
 
-          {/* Block I/O Card */}
-          <Card className="rounded-xl border border-border/70 bg-card shadow-xs">
-            <CardContent className="p-3.5 space-y-1.5">
+          <Card>
+            <CardContent className="p-3.5 flex flex-col gap-1.5">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
                   Block Storage
                 </span>
-                <div className="p-1.5 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400">
-                  <HardDrivesIcon className="h-4 w-4" weight="fill" />
+                <div className="size-6 rounded-md bg-warning/10 text-warning flex items-center justify-center">
+                  <HardDrivesIcon className="size-3.5" weight="duotone" />
                 </div>
               </div>
-              <div className="text-lg font-bold font-mono tracking-tight text-foreground truncate">
+              <div className="text-lg font-bold font-mono tabular-nums tracking-tight text-foreground truncate">
                 {formatBytes(currentBlockRead)}
               </div>
-              <p className="text-[11px] font-mono text-muted-foreground truncate">
+              <p className="text-[11px] font-mono tabular-nums text-muted-foreground truncate">
                 Write: {formatBytes(currentBlockWrite)}
               </p>
-              <div className="w-full bg-amber-500/20 h-1 rounded-full overflow-hidden">
-                <div className="bg-amber-500 h-full w-1/2" />
-              </div>
+              <Progress value={currentBlockRead > 0 ? 50 : 0} />
             </CardContent>
           </Card>
         </div>
 
-        {/* Live Charts */}
         <ContainerStatsChart data={history} />
       </ScrollArea>
     </div>
