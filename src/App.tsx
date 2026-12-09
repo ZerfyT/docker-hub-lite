@@ -12,6 +12,8 @@ const Containers = lazy(() => import("@/pages/Containers").then((m) => ({ defaul
 const ContainerDetails = lazy(() => import("@/pages/ContainerDetails").then((m) => ({ default: m.ContainerDetails })));
 const Images = lazy(() => import("@/pages/Images").then((m) => ({ default: m.Images })));
 const Volumes = lazy(() => import("@/pages/Volumes").then((m) => ({ default: m.Volumes })));
+const Builds = lazy(() => import("@/pages/Builds").then((m) => ({ default: m.Builds })));
+const BuildDetails = lazy(() => import("@/pages/BuildDetails").then((m) => ({ default: m.BuildDetails })));
 const Networks = lazy(() => import("@/pages/Networks").then((m) => ({ default: m.Networks })));
 const Logs = lazy(() => import("@/pages/Logs").then((m) => ({ default: m.Logs })));
 const Events = lazy(() => import("@/pages/Events").then((m) => ({ default: m.Events })));
@@ -63,6 +65,8 @@ function App() {
             <Route path="/images" element={<Images />} />
             <Route path="/volumes" element={<Volumes />} />
             <Route path="/networks" element={<Networks />} />
+            <Route path="/builds" element={<Builds />} />
+            <Route path="/builds/:ref" element={<BuildDetails />} />
             <Route path="/logs" element={<Logs />} />
             <Route path="/events" element={<Events />} />
             <Route path="/ports" element={<Ports />} />

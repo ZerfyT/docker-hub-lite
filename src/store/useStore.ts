@@ -55,6 +55,32 @@ export interface HostStatsPoint {
   memory: number;
 }
 
+export interface BuilderNodeSummary {
+  Endpoint?: string;
+  Status?: string;
+  Version?: string;
+  Platforms?: string[];
+}
+
+export interface BuilderSummary {
+  Name: string;
+  Driver: string;
+  Current?: boolean;
+  LastActivity?: string;
+  Nodes?: BuilderNodeSummary[];
+}
+
+export interface BuildRecordSummary {
+  ref: string;
+  name: string;
+  status: string;
+  created_at: string;
+  completed_at?: string;
+  total_steps: number;
+  completed_steps: number;
+  cached_steps: number;
+}
+
 interface AppState {
   // Global Poll Interval Controller
   isPolling: boolean;
@@ -136,6 +162,15 @@ interface AppState {
   // Docker Config
   dockerConfig: any | null;
   fetchDockerConfig: () => Promise<void>;
+
+  // Docker Buildx History (lazy-loaded)
+  builders: BuilderSummary[];
+  selectedBuilderEndpoint: string;
+  setSelectedBuilderEndpoint: (endpoint: string) => void;
+  buildHistory: BuildRecordSummary[];
+  isLoadingBuilds: boolean;
+  fetchBuilders: () => Promise<BuilderSummary[]>;
+  fetchBuildHistory: (endpointOverride?: string) => Promise<void>;
 }
 
 function formatTickSecond(ms: number): string {
@@ -419,5 +454,74 @@ export const useStore = create<AppState>((set, get) => ({
       console.error("Failed to fetch docker config:", error);
       set({ dockerConfig: null });
     }
-  }
+  },
+
+  builders: [],
+  selectedBuilderEndpoint: "",
+  setSelectedBuilderEndpoint: (endpoint: string) => {
+    set({ selectedBuilderEndpoint: endpoint });
+  },
+  buildHistory: [],
+  isLoadingBuilds: false,
+
+  fetchBuilders: async () => {
+    try {
+      const raw = await invoke<string>("get_build_builders");
+      const all: BuilderSummary[] = JSON.parse(raw) || [];
+      // Only expose running builders so stopped contexts (like inactive desktop-linux) don't trigger CLI errors
+      const running = all.filter((b) =>
+        b.Nodes?.some((n) => n.Status?.toLowerCase() === "running")
+      );
+      const candidates = running.length > 0 ? running : all;
+      const current = get().selectedBuilderEndpoint;
+      const hasCurrent = candidates.some((b) => b.Nodes?.[0]?.Endpoint === current || b.Name === current);
+
+      let nextEndpoint = current;
+      if (!hasCurrent && candidates.length > 0) {
+        const preferred =
+          candidates.find((b) => b.Name === "default") ||
+          candidates.find((b) => Boolean(b.LastActivity && !b.LastActivity.startsWith("0001"))) ||
+          candidates[0];
+        nextEndpoint = preferred.Nodes?.[0]?.Endpoint || preferred.Name || "default";
+      }
+
+      set({ builders: candidates, selectedBuilderEndpoint: nextEndpoint });
+      return candidates;
+    } catch (error) {
+      console.error("Failed to fetch builders:", error);
+      return [];
+    }
+  },
+
+  fetchBuildHistory: async (endpointOverride?: string) => {
+    set({ isLoadingBuilds: true });
+    try {
+      let endpoint = endpointOverride ?? get().selectedBuilderEndpoint;
+      let buildersList = get().builders;
+      if (!endpoint || buildersList.length === 0) {
+        buildersList = await get().fetchBuilders();
+        endpoint = endpointOverride ?? get().selectedBuilderEndpoint;
+      }
+
+      const matchedBuilder = buildersList.find(
+        (b) => b.Nodes?.[0]?.Endpoint === endpoint || b.Name === endpoint
+      );
+      const builderContext = matchedBuilder?.Nodes?.[0]?.Endpoint || endpoint || "default";
+      const builderName =
+        matchedBuilder && matchedBuilder.Name !== builderContext
+          ? matchedBuilder.Name
+          : undefined;
+
+      const raw = await invoke<string>("get_build_history", {
+        builderContext,
+        builderName: builderName ?? null,
+      });
+      const records: BuildRecordSummary[] = JSON.parse(raw) || [];
+      set({ buildHistory: records });
+    } catch (error) {
+      console.error("Failed to fetch build history:", error);
+    } finally {
+      set({ isLoadingBuilds: false });
+    }
+  },
 }));

@@ -6,6 +6,7 @@ import {
   GearIcon,
   GithubLogoIcon,
   GraphIcon,
+  HammerIcon,
   HardDrivesIcon,
   LayoutIcon,
   NetworkIcon,
@@ -48,6 +49,7 @@ const workloadNav: NavItem[] = [
   { name: "Images", path: "/images", icon: StackIcon, countKey: "totalImages" },
   { name: "Volumes", path: "/volumes", icon: HardDrivesIcon },
   { name: "Networks", path: "/networks", icon: NetworkIcon },
+  { name: "Builds", path: "/builds", icon: HammerIcon },
   { name: "Stacks", path: "/stacks", icon: StackIcon },
   { name: "Dev Starters", path: "/starters", icon: RocketLaunchIcon, badge: "Quick" },
 ];
@@ -76,6 +78,9 @@ export function Sidebar() {
   const isRouteActive = (path: string) => {
     if (path === "/containers") {
       return location.pathname === "/containers" || location.pathname.startsWith("/containers/");
+    }
+    if (path === "/builds") {
+      return location.pathname === "/builds" || location.pathname.startsWith("/builds/");
     }
     return location.pathname === path;
   };

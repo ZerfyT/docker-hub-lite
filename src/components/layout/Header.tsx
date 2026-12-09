@@ -34,6 +34,7 @@ const ROUTE_TITLES: Record<string, string> = {
   images: "Images",
   volumes: "Volumes",
   networks: "Networks",
+  builds: "Builds",
   stacks: "Compose Stacks",
   starters: "Dev Starters",
   ports: "Port Forwarding",
@@ -49,6 +50,7 @@ export function Header({ onOpenCommandPalette }: HeaderProps) {
   const dockerState = useStore((s) => s.dockerState);
   const dockerStateError = useStore((s) => s.dockerStateError);
   const containers = useStore((s) => s.containers);
+  const buildHistory = useStore((s) => s.buildHistory);
   const mode = useStore((s) => s.mode);
   const setMode = useStore((s) => s.setMode);
   const fetchFastData = useStore((s) => s.fetchFastData);
@@ -67,6 +69,18 @@ export function Header({ onOpenCommandPalette }: HeaderProps) {
     : undefined;
   const containerLabel =
     matchedContainer?.Names?.[0]?.replace(/^\//, "") ||
+    (secondSeg ? secondSeg.slice(0, 12) : "");
+
+  const isBuildDetail = firstSeg === "builds" && Boolean(secondSeg);
+  const matchedBuild = isBuildDetail
+    ? buildHistory.find((b) => {
+        const parts = (b.ref || "").split("/").filter(Boolean);
+        const tail = parts[parts.length - 1] || b.ref;
+        return tail === secondSeg || b.ref === secondSeg;
+      })
+    : undefined;
+  const buildLabel =
+    matchedBuild?.name ||
     (secondSeg ? secondSeg.slice(0, 12) : "");
 
   const currentTitle = ROUTE_TITLES[firstSeg] || firstSeg;
@@ -127,6 +141,25 @@ export function Header({ onOpenCommandPalette }: HeaderProps) {
                 <BreadcrumbItem className="min-w-0">
                   <BreadcrumbPage className="text-xs font-semibold text-foreground truncate max-w-[220px]">
                     {containerLabel}
+                  </BreadcrumbPage>
+                </BreadcrumbItem>
+              </>
+            ) : isBuildDetail ? (
+              <>
+                <BreadcrumbItem>
+                  <BreadcrumbLink asChild>
+                    <Link
+                      to="/builds"
+                      className="text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
+                    >
+                      Builds
+                    </Link>
+                  </BreadcrumbLink>
+                </BreadcrumbItem>
+                <BreadcrumbSeparator className="text-muted-foreground/40" />
+                <BreadcrumbItem className="min-w-0">
+                  <BreadcrumbPage className="text-xs font-semibold text-foreground truncate max-w-[260px]">
+                    {buildLabel}
                   </BreadcrumbPage>
                 </BreadcrumbItem>
               </>

@@ -1268,6 +1268,208 @@ async fn export_text_file(path: String, content: String) -> Result<(), String> {
         .map_err(|e| format!("Failed to write file: {}", e))
 }
 
+fn normalize_build_ref(ref_id: &str) -> &str {
+    ref_id.rsplit('/').next().unwrap_or(ref_id).trim()
+}
+
+fn parse_ndjson_array(raw: &str) -> Vec<serde_json::Value> {
+    raw.lines()
+        .map(str::trim)
+        .filter(|line| !line.is_empty() && line.starts_with('{'))
+        .filter_map(|line| serde_json::from_str::<serde_json::Value>(line).ok())
+        .collect()
+}
+
+async fn run_buildx_cmd(
+    builder_context: &Option<String>,
+    args: &[String],
+) -> Result<String, String> {
+    let mut cmd = tokio::process::Command::new("docker");
+    if let Some(ctx) = builder_context.as_ref().map(|s| s.trim()).filter(|s| !s.is_empty()) {
+        cmd.args(["--context", ctx]);
+    }
+    cmd.arg("buildx");
+    cmd.args(args);
+
+    let output = cmd.output().await.map_err(|e| e.to_string())?;
+    if output.status.success() {
+        let stdout = String::from_utf8_lossy(&output.stdout).to_string();
+        if !stdout.trim().is_empty() {
+            Ok(stdout)
+        } else {
+            // `docker buildx history logs --progress rawjson` emits JSON progress frames to stderr.
+            Ok(String::from_utf8_lossy(&output.stderr).to_string())
+        }
+    } else {
+        let stderr = String::from_utf8_lossy(&output.stderr).trim().to_string();
+        let stdout = String::from_utf8_lossy(&output.stdout).trim().to_string();
+        Err(if !stderr.is_empty() { stderr } else { stdout })
+    }
+}
+
+async fn read_local_dockerfile_bounded(context_dir: &str, dockerfile_rel: &str) -> Option<String> {
+    if context_dir.trim().is_empty() || dockerfile_rel.trim().is_empty() {
+        return None;
+    }
+    let ctx_path = std::path::Path::new(context_dir);
+    let df_path = std::path::Path::new(dockerfile_rel);
+    let full_path = if df_path.is_absolute() {
+        df_path.to_path_buf()
+    } else {
+        ctx_path.join(df_path)
+    };
+    let metadata = tokio::fs::metadata(&full_path).await.ok()?;
+    if !metadata.is_file() || metadata.len() > 512 * 1024 {
+        return None;
+    }
+    tokio::fs::read_to_string(&full_path).await.ok()
+}
+
+#[tauri::command]
+async fn get_build_builders() -> Result<String, String> {
+    let ls_args = vec!["ls".to_string(), "--format".to_string(), "json".to_string()];
+    let raw = match run_buildx_cmd(&None, &ls_args).await {
+        Ok(out) if !out.trim().is_empty() => out,
+        _ => run_buildx_cmd(&Some("default".to_string()), &ls_args).await?,
+    };
+    let builders = parse_ndjson_array(&raw);
+    serde_json::to_string(&builders).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn get_build_history(
+    builder_context: Option<String>,
+    builder_name: Option<String>,
+) -> Result<String, String> {
+    let mut args = vec![
+        "history".to_string(),
+        "ls".to_string(),
+        "--format".to_string(),
+        "json".to_string(),
+        "--no-trunc".to_string(),
+    ];
+    if let Some(bname) = builder_name.as_ref().map(|s| s.trim()).filter(|s| !s.is_empty()) {
+        args.push("--builder".to_string());
+        args.push(bname.to_string());
+    }
+
+    let raw = run_buildx_cmd(&builder_context, &args).await?;
+    let mut records = parse_ndjson_array(&raw);
+    records.sort_by(|a, b| {
+        let ta = a.get("created_at").and_then(|v| v.as_str()).unwrap_or("");
+        let tb = b.get("created_at").and_then(|v| v.as_str()).unwrap_or("");
+        tb.cmp(ta)
+    });
+    serde_json::to_string(&records).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn inspect_build_record(
+    ref_id: String,
+    builder_context: Option<String>,
+    builder_name: Option<String>,
+) -> Result<String, String> {
+    let normalized_ref = normalize_build_ref(&ref_id).to_string();
+    if normalized_ref.is_empty() {
+        return Err("Build reference cannot be empty".to_string());
+    }
+
+    let mut inspect_args = vec![
+        "history".to_string(),
+        "inspect".to_string(),
+        "--format".to_string(),
+        "json".to_string(),
+    ];
+    let mut logs_args = vec![
+        "history".to_string(),
+        "logs".to_string(),
+        "--progress".to_string(),
+        "rawjson".to_string(),
+    ];
+
+    if let Some(bname) = builder_name.as_ref().map(|s| s.trim()).filter(|s| !s.is_empty()) {
+        inspect_args.extend(["--builder".to_string(), bname.to_string()]);
+        logs_args.extend(["--builder".to_string(), bname.to_string()]);
+    }
+    inspect_args.push(normalized_ref.clone());
+    logs_args.push(normalized_ref);
+
+    let (inspect_res, logs_res) = tokio::join!(
+        run_buildx_cmd(&builder_context, &inspect_args),
+        run_buildx_cmd(&builder_context, &logs_args)
+    );
+
+    let inspect_raw = inspect_res?;
+    let inspect_json: serde_json::Value =
+        serde_json::from_str(&inspect_raw).map_err(|e| format!("Invalid inspect JSON: {}", e))?;
+
+    let raw_logs = match logs_res {
+        Ok(raw) => parse_ndjson_array(&raw),
+        Err(_) => Vec::new(),
+    };
+
+    let ctx_dir = inspect_json
+        .get("Context")
+        .and_then(|v| v.as_str())
+        .unwrap_or("");
+    let dockerfile_rel = inspect_json
+        .get("Dockerfile")
+        .and_then(|v| v.as_str())
+        .unwrap_or("");
+    let local_source = read_local_dockerfile_bounded(ctx_dir, dockerfile_rel).await;
+
+    let payload = serde_json::json!({
+        "inspect": inspect_json,
+        "rawLogs": raw_logs,
+        "localSource": local_source,
+    });
+    serde_json::to_string(&payload).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn get_build_attachment(
+    ref_id: String,
+    digest: String,
+    builder_context: Option<String>,
+    builder_name: Option<String>,
+) -> Result<String, String> {
+    let normalized_ref = normalize_build_ref(&ref_id).to_string();
+    let mut args = vec![
+        "history".to_string(),
+        "inspect".to_string(),
+        "attachment".to_string(),
+    ];
+    if let Some(bname) = builder_name.as_ref().map(|s| s.trim()).filter(|s| !s.is_empty()) {
+        args.extend(["--builder".to_string(), bname.to_string()]);
+    }
+    args.push(normalized_ref);
+    args.push(digest);
+
+    run_buildx_cmd(&builder_context, &args).await
+}
+
+#[tauri::command]
+async fn remove_build_records(
+    refs: Vec<String>,
+    builder_context: Option<String>,
+    builder_name: Option<String>,
+) -> Result<String, String> {
+    if refs.is_empty() {
+        return Ok(String::new());
+    }
+    let mut args = vec!["history".to_string(), "rm".to_string()];
+    if let Some(bname) = builder_name.as_ref().map(|s| s.trim()).filter(|s| !s.is_empty()) {
+        args.extend(["--builder".to_string(), bname.to_string()]);
+    }
+    for r in &refs {
+        let nr = normalize_build_ref(r);
+        if !nr.is_empty() {
+            args.push(nr.to_string());
+        }
+    }
+    run_buildx_cmd(&builder_context, &args).await
+}
+
 fn main() {
     // Connect to the local Docker socket with fallback
     let docker = Docker::connect_with_local_defaults().unwrap_or_else(|e| {
@@ -1341,6 +1543,11 @@ fn main() {
             search_docker_images,
             get_image_tags,
             execute_custom_prune,
+            get_build_builders,
+            get_build_history,
+            inspect_build_record,
+            get_build_attachment,
+            remove_build_records,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
