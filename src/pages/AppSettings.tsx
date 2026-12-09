@@ -36,7 +36,16 @@ import {
   TrashIcon,
 } from "@phosphor-icons/react";
 import { toast } from "sonner";
+import { invoke } from "@tauri-apps/api/core";
 import { enable, isEnabled, disable } from "@tauri-apps/plugin-autostart";
+import {
+  detectHostPlatform,
+  formatShortcut,
+  getDefaultDaemonJsonPlaceholder,
+  getDefaultSocketPlaceholder,
+  getPlatformTroubleshooting,
+  PlatformEnvironmentInfo,
+} from "@/lib/platform";
 import { useNavigate } from "react-router-dom";
 import {
   AlertDialog,
@@ -102,6 +111,8 @@ export function AppSettings() {
   const [autoStart, setAutoStart] = useState(false);
   const [copiedDiag, setCopiedDiag] = useState(false);
   const [copiedDaemonJson, setCopiedDaemonJson] = useState(false);
+  const [platformEnv, setPlatformEnv] = useState<PlatformEnvironmentInfo | null>(null);
+  const hostOs = detectHostPlatform();
 
   // Unified Targeted Resource Prune Confirmation State
   const [activeConfirmation, setActiveConfirmation] = useState<PruneConfirmation | null>(null);
@@ -118,7 +129,16 @@ export function AppSettings() {
         console.error("Failed to check autostart", e);
       }
     };
+    const fetchPlatformEnv = async () => {
+      try {
+        const env = await invoke<PlatformEnvironmentInfo>("get_platform_environment");
+        setPlatformEnv(env);
+      } catch {
+        // Ignore on browser-only preview
+      }
+    };
     checkAutostart();
+    fetchPlatformEnv();
   }, [fetchDaemonJson]);
 
   const toggleAutoStart = async (checked: boolean) => {
@@ -187,12 +207,14 @@ export function AppSettings() {
       `## Engine Status`,
       `- State: ${dockerState || "Unknown"}`,
       `- Error Notice: ${dockerStateError || "None"}`,
+      `- Engine Socket: ${platformEnv?.docker_endpoint || getDefaultSocketPlaceholder(hostOs)}`,
       `- Docker Server Version: ${systemInfo?.server_version || "N/A"}`,
-      `- Docker Root Dir: ${systemInfo?.docker_root_dir || "/var/lib/docker"}`,
+      `- Docker Root Dir: ${systemInfo?.docker_root_dir || "N/A"}`,
       `- Storage Driver: ${systemInfo?.driver || "N/A"}`,
       ``,
       `## Host Environment`,
-      `- OS: ${systemInfo?.operating_system || "Linux"}`,
+      `- Desktop Host: ${platformEnv ? `${platformEnv.os} (${platformEnv.arch})` : hostOs}`,
+      `- Engine OS: ${systemInfo?.operating_system || hostOs}`,
       `- Kernel Version: ${systemInfo?.kernel_version || "N/A"}`,
       `- CPU Cores: ${systemInfo?.ncpu || "N/A"}`,
       `- Total Memory: ${systemInfo?.mem_total ? (systemInfo.mem_total / (1024 * 1024 * 1024)).toFixed(2) + " GB" : "N/A"}`,
@@ -491,7 +513,8 @@ export function AppSettings() {
                 Daemon Configuration File (daemon.json)
               </CardTitle>
               <CardDescription className="text-xs">
-                Engine configuration located at <code>/etc/docker/daemon.json</code> (Linux) or host engine settings.
+                Engine configuration located at{" "}
+                <code>{platformEnv?.daemon_json_path || getDefaultDaemonJsonPlaceholder(hostOs)}</code>.
               </CardDescription>
             </div>
             <div className="flex items-center gap-2">
@@ -533,8 +556,11 @@ export function AppSettings() {
                 <AlertDescription className="text-xs">
                   <p>{daemonJsonError}</p>
                   <p className="mt-1.5 text-muted-foreground">
-                    Accessing <code>/etc/docker/daemon.json</code> typically requires elevated root/administrator privileges.
-                    Click <strong>Edit Externally</strong> to open a sudo prompt in your preferred terminal emulator.
+                    Accessing{" "}
+                    <code>{platformEnv?.daemon_json_path || getDefaultDaemonJsonPlaceholder(hostOs)}</code>{" "}
+                    {hostOs === "Linux"
+                      ? "typically requires elevated root privileges. Click Edit Externally to open a sudo prompt in your terminal."
+                      : "opens in your host editor when clicking Edit Externally (a default config will be created if missing)."}
                   </p>
                 </AlertDescription>
               </Alert>
@@ -1025,9 +1051,9 @@ export function AppSettings() {
 
               <Field orientation="horizontal" className="justify-between gap-4">
                 <FieldContent>
-                  <FieldLabel>Auto-Detected Terminal Emulators</FieldLabel>
+                  <FieldLabel>Auto-Detected External Terminals</FieldLabel>
                   <FieldDescription>
-                    Supported desktop emulators on Linux and macOS: GNOME Terminal, Konsole, x-terminal-emulator, xterm, Terminal.app.
+                    Supported host terminals across Windows (Windows Terminal, cmd), macOS (Terminal.app), and Linux (GNOME Terminal, Konsole, xterm).
                   </FieldDescription>
                 </FieldContent>
                 <Badge variant="outline" className="font-mono text-xs px-2.5 py-1">
@@ -1083,8 +1109,13 @@ export function AppSettings() {
               <p className="font-medium text-foreground">React 19 • TypeScript • Tailwind v4</p>
             </div>
             <div className="p-3 rounded-lg border border-border bg-muted/20 flex flex-col gap-1">
-              <span className="text-[10px] text-muted-foreground uppercase font-semibold">Engine Socket Path</span>
-              <p className="font-mono text-foreground truncate">/var/run/docker.sock</p>
+              <span className="text-[10px] text-muted-foreground uppercase font-semibold">Engine Socket / Pipe</span>
+              <p
+                className="font-mono text-foreground truncate"
+                title={platformEnv?.docker_endpoint || getDefaultSocketPlaceholder(hostOs)}
+              >
+                {platformEnv?.docker_endpoint || getDefaultSocketPlaceholder(hostOs)}
+              </p>
             </div>
             <div className="p-3 rounded-lg border border-border bg-muted/20 flex flex-col gap-1">
               <span className="text-[10px] text-muted-foreground uppercase font-semibold">Server Version</span>
@@ -1092,7 +1123,9 @@ export function AppSettings() {
             </div>
             <div className="p-3 rounded-lg border border-border bg-muted/20 flex flex-col gap-1">
               <span className="text-[10px] text-muted-foreground uppercase font-semibold">Operating System</span>
-              <p className="font-mono text-foreground">{systemInfo?.operating_system || "Linux"}</p>
+              <p className="font-mono text-foreground">
+                {systemInfo?.operating_system || (platformEnv ? `${platformEnv.os} (${platformEnv.arch})` : hostOs)}
+              </p>
             </div>
             <div className="p-3 rounded-lg border border-border bg-muted/20 flex flex-col gap-1">
               <span className="text-[10px] text-muted-foreground uppercase font-semibold">Kernel Release</span>
@@ -1114,11 +1147,11 @@ export function AppSettings() {
           <CardContent className="p-5 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
             <div className="flex items-center justify-between p-2.5 rounded-lg border border-border bg-muted/20">
               <span className="text-muted-foreground">Open Quick Command Palette</span>
-              <Kbd>Ctrl + K</Kbd>
+              <Kbd>{formatShortcut("K")}</Kbd>
             </div>
             <div className="flex items-center justify-between p-2.5 rounded-lg border border-border bg-muted/20">
               <span className="text-muted-foreground">Collapse / Expand Sidebar</span>
-              <Kbd>Ctrl + B</Kbd>
+              <Kbd>{formatShortcut("B")}</Kbd>
             </div>
             <div className="flex items-center justify-between p-2.5 rounded-lg border border-border bg-muted/20">
               <span className="text-muted-foreground">Focus Filter / Search Input</span>
@@ -1142,26 +1175,7 @@ export function AppSettings() {
             </CardDescription>
           </CardHeader>
           <CardContent className="p-5 flex flex-col gap-3">
-            {[
-              {
-                title: "Issue: Cannot connect to the Docker daemon at unix:///var/run/docker.sock",
-                desc: "The Docker background daemon service is stopped. Start or enable the systemd service:",
-                cmd: "sudo systemctl start docker && sudo systemctl enable docker",
-                copyCmd: "sudo systemctl start docker && sudo systemctl enable docker",
-              },
-              {
-                title: "Issue: Permission denied while attempting to connect to the Docker daemon",
-                desc: "Your current Linux user does not belong to the docker usergroup:",
-                cmd: "sudo usermod -aG docker $USER && newgrp docker",
-                copyCmd: "sudo usermod -aG docker $USER && newgrp docker",
-              },
-              {
-                title: "Issue: Bind for 0.0.0.0:<PORT> failed: port is already allocated",
-                desc: "Another process or container is currently binding the desired host port:",
-                cmd: "sudo lsof -i :<PORT> || sudo ss -tulpn | grep :<PORT>",
-                copyCmd: "sudo lsof -i :8080 || sudo ss -tulpn | grep :8080",
-              },
-            ].map((item) => (
+            {getPlatformTroubleshooting(hostOs).map((item) => (
               <div key={item.title} className="p-3.5 rounded-lg border border-border bg-muted/20 flex flex-col gap-1.5">
                 <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
                   <span className="size-1.5 rounded-full bg-info shrink-0" />

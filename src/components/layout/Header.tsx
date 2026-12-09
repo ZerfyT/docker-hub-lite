@@ -20,6 +20,7 @@ import { Separator } from "@/components/ui/separator";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { formatShortcut } from "@/lib/platform";
 import { cn } from "@/lib/utils";
 import { useStore } from "@/store/useStore";
 import { toast } from "sonner";
@@ -105,7 +106,7 @@ export function Header({ onOpenCommandPalette }: HeaderProps) {
           <TooltipTrigger asChild>
             <SidebarTrigger className="size-7 text-muted-foreground hover:text-foreground" />
           </TooltipTrigger>
-          <TooltipContent>Toggle Sidebar (Ctrl+B)</TooltipContent>
+          <TooltipContent>Toggle Sidebar ({formatShortcut("B", true)})</TooltipContent>
         </Tooltip>
 
         <Separator orientation="vertical" className="h-4" />
@@ -184,7 +185,7 @@ export function Header({ onOpenCommandPalette }: HeaderProps) {
         >
           <MagnifyingGlassIcon data-icon="inline-start" />
           <span>Quick jump...</span>
-          <Kbd className="text-[10px]">Ctrl K</Kbd>
+          <Kbd className="text-[10px]">{formatShortcut("K", true)}</Kbd>
         </Button>
 
         <Tooltip>

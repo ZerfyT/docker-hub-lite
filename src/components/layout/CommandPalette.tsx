@@ -31,6 +31,7 @@ import {
   CommandShortcut,
 } from "@/components/ui/command";
 import { useSidebar } from "@/components/ui/sidebar";
+import { formatShortcut } from "@/lib/platform";
 import { useStore } from "@/store/useStore";
 import { toast } from "sonner";
 
@@ -169,7 +170,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
           >
             <SidebarSimpleIcon />
             <span>Toggle Sidebar</span>
-            <CommandShortcut>Ctrl+B</CommandShortcut>
+            <CommandShortcut>{formatShortcut("B", true)}</CommandShortcut>
           </CommandItem>
         </CommandGroup>
       </CommandList>

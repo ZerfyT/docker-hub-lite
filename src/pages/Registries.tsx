@@ -13,7 +13,7 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { toast } from "sonner";
-import { Command } from "@tauri-apps/plugin-shell";
+import { invoke } from "@tauri-apps/api/core";
 
 export function Registries() {
   const dockerConfig = useStore((s) => s.dockerConfig);
@@ -42,21 +42,7 @@ export function Registries() {
 
   const handleExternalLogin = async () => {
     try {
-      const script = `
-        if command -v gnome-terminal >/dev/null 2>&1; then
-            gnome-terminal -- docker login
-        elif command -v konsole >/dev/null 2>&1; then
-            konsole -e docker login
-        elif command -v x-terminal-emulator >/dev/null 2>&1; then
-            x-terminal-emulator -e "docker login"
-        elif command -v xterm >/dev/null 2>&1; then
-            xterm -e "docker login"
-        else
-            exit 1
-        fi
-      `;
-      const cmd = Command.create("sh", ["-c", script]);
-      await cmd.spawn();
+      await invoke("open_docker_login_terminal", { registry: null });
       toast.info("Opened terminal for Docker login");
     } catch (e) {
       toast.error(`Failed to launch terminal: ${e}`);

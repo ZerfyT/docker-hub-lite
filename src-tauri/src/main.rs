@@ -10,11 +10,342 @@ use tauri::State;
 // Define a struct to hold our system state
 struct AppState {
     docker: Docker,
+    docker_endpoint: String,
     sys_info: std::sync::Mutex<sysinfo::System>,
     event_stream_started: std::sync::Arc<std::sync::Mutex<bool>>,
     log_streams: std::sync::Arc<
         std::sync::Mutex<std::collections::HashMap<String, (u64, tokio::sync::oneshot::Sender<()>)>>,
     >,
+}
+
+#[derive(Serialize)]
+struct PlatformEnvironment {
+    os: String,
+    arch: String,
+    docker_endpoint: String,
+    daemon_json_path: String,
+}
+
+fn find_executable_in_path(name: &str) -> Option<std::path::PathBuf> {
+    let path_var = std::env::var_os("PATH")?;
+    for dir in std::env::split_paths(&path_var) {
+        let candidate = dir.join(name);
+        if candidate.is_file() {
+            return Some(candidate);
+        }
+        #[cfg(target_os = "windows")]
+        if !name.ends_with(".exe") {
+            let exe = dir.join(format!("{}.exe", name));
+            if exe.is_file() {
+                return Some(exe);
+            }
+        }
+    }
+    None
+}
+
+fn augmented_path_env() -> Option<std::ffi::OsString> {
+    #[allow(unused_mut)]
+    let mut paths: Vec<std::path::PathBuf> = std::env::var_os("PATH")
+        .map(|p| std::env::split_paths(&p).collect())
+        .unwrap_or_default();
+
+    #[cfg(target_os = "macos")]
+    {
+        let mut extra = vec![
+            std::path::PathBuf::from("/opt/homebrew/bin"),
+            std::path::PathBuf::from("/usr/local/bin"),
+            std::path::PathBuf::from("/Applications/Docker.app/Contents/Resources/bin"),
+        ];
+        if let Some(home) = dirs::home_dir() {
+            extra.push(home.join(".docker/bin"));
+            extra.push(home.join(".rd/bin"));
+            extra.push(home.join(".orbstack/bin"));
+        }
+        for dir in extra {
+            if dir.is_dir() && !paths.iter().any(|p| p == &dir) {
+                paths.push(dir);
+            }
+        }
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        let docker_bin = std::path::PathBuf::from(r"C:\Program Files\Docker\Docker\resources\bin");
+        if docker_bin.is_dir() && !paths.iter().any(|p| p == &docker_bin) {
+            paths.push(docker_bin);
+        }
+    }
+
+    std::env::join_paths(paths).ok()
+}
+
+fn resolve_docker_binary() -> std::path::PathBuf {
+    #[cfg(target_os = "windows")]
+    let bin_name = "docker.exe";
+    #[cfg(not(target_os = "windows"))]
+    let bin_name = "docker";
+
+    if let Some(found) = find_executable_in_path(bin_name) {
+        return found;
+    }
+
+    #[cfg(target_os = "macos")]
+    {
+        let mut candidates = vec![
+            std::path::PathBuf::from("/opt/homebrew/bin/docker"),
+            std::path::PathBuf::from("/usr/local/bin/docker"),
+            std::path::PathBuf::from("/Applications/Docker.app/Contents/Resources/bin/docker"),
+        ];
+        if let Some(home) = dirs::home_dir() {
+            candidates.push(home.join(".docker/bin/docker"));
+            candidates.push(home.join(".rd/bin/docker"));
+            candidates.push(home.join(".orbstack/bin/docker"));
+        }
+        for c in candidates {
+            if c.is_file() {
+                return c;
+            }
+        }
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        let c = std::path::PathBuf::from(r"C:\Program Files\Docker\Docker\resources\bin\docker.exe");
+        if c.is_file() {
+            return c;
+        }
+    }
+
+    std::path::PathBuf::from(bin_name)
+}
+
+fn apply_hidden_tokio_flags(cmd: &mut tokio::process::Command) {
+    #[cfg(target_os = "windows")]
+    {
+        const CREATE_NO_WINDOW: u32 = 0x08000000;
+        cmd.creation_flags(CREATE_NO_WINDOW);
+    }
+    #[cfg(not(target_os = "windows"))]
+    let _ = cmd;
+}
+
+fn docker_tokio_cmd() -> tokio::process::Command {
+    let mut cmd = tokio::process::Command::new(resolve_docker_binary());
+    if let Some(path_env) = augmented_path_env() {
+        cmd.env("PATH", path_env);
+    }
+    apply_hidden_tokio_flags(&mut cmd);
+    cmd
+}
+
+fn tool_tokio_cmd(program: &str) -> tokio::process::Command {
+    let mut cmd = tokio::process::Command::new(program);
+    if let Some(path_env) = augmented_path_env() {
+        cmd.env("PATH", path_env);
+    }
+    apply_hidden_tokio_flags(&mut cmd);
+    cmd
+}
+
+fn resolve_daemon_json_path() -> std::path::PathBuf {
+    #[cfg(target_os = "linux")]
+    {
+        std::path::PathBuf::from("/etc/docker/daemon.json")
+    }
+    #[cfg(target_os = "macos")]
+    {
+        if let Some(mut home) = dirs::home_dir() {
+            home.push(".docker");
+            home.push("daemon.json");
+            return home;
+        }
+        std::path::PathBuf::from("/etc/docker/daemon.json")
+    }
+    #[cfg(target_os = "windows")]
+    {
+        if let Some(mut home) = dirs::home_dir() {
+            home.push(".docker");
+            home.push("daemon.json");
+            if home.exists() {
+                return home;
+            }
+        }
+        if let Some(program_data) = std::env::var_os("ProgramData") {
+            let sys_cfg = std::path::PathBuf::from(program_data)
+                .join("docker")
+                .join("config")
+                .join("daemon.json");
+            if sys_cfg.exists() {
+                return sys_cfg;
+            }
+        }
+        dirs::home_dir()
+            .map(|h| h.join(".docker").join("daemon.json"))
+            .unwrap_or_else(|| std::path::PathBuf::from(r"C:\ProgramData\docker\config\daemon.json"))
+    }
+}
+
+fn validate_container_ref(id: &str) -> Result<String, String> {
+    let trimmed = id.trim();
+    if trimmed.is_empty()
+        || !trimmed
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '-' | ':'))
+    {
+        return Err("Invalid container identifier".to_string());
+    }
+    Ok(trimmed.to_string())
+}
+
+fn spawn_external_docker_terminal(docker_args: &[String]) -> Result<String, String> {
+    let docker_bin = resolve_docker_binary();
+
+    #[cfg(target_os = "windows")]
+    {
+        let mut full_args: Vec<String> = vec![docker_bin.to_string_lossy().to_string()];
+        full_args.extend(docker_args.iter().cloned());
+
+        let spawned = if find_executable_in_path("wt").is_some() {
+            let mut cmd = tokio::process::Command::new("wt");
+            cmd.arg("new-tab").arg("cmd").arg("/K");
+            for a in &full_args {
+                cmd.arg(a);
+            }
+            cmd.spawn()
+        } else {
+            let mut cmd = tokio::process::Command::new("cmd");
+            cmd.args(["/C", "start", "Docker Lite Terminal", "cmd", "/K"]);
+            for a in &full_args {
+                cmd.arg(a);
+            }
+            cmd.spawn()
+        };
+
+        return match spawned {
+            Ok(_) => Ok("Terminal opened".to_string()),
+            Err(e) => Err(format!("Failed to launch Windows terminal: {}", e)),
+        };
+    }
+
+    #[cfg(target_os = "macos")]
+    {
+        let joined = std::iter::once(docker_bin.to_string_lossy().to_string())
+            .chain(docker_args.iter().map(|a| {
+                if a.contains(' ') || a.contains('|') || a.contains('"') || a.contains('\'') {
+                    format!("'{}'", a.replace('\'', "'\"'\"'"))
+                } else {
+                    a.clone()
+                }
+            }))
+            .collect::<Vec<_>>()
+            .join(" ");
+        let escaped_for_applescript = joined.replace('\\', "\\\\").replace('"', "\\\"");
+        let osa = format!(
+            "tell application \"Terminal\"\nactivate\ndo script \"{}\"\nend tell",
+            escaped_for_applescript
+        );
+        return match tokio::process::Command::new("osascript")
+            .args(["-e", &osa])
+            .spawn()
+        {
+            Ok(_) => Ok("Terminal opened".to_string()),
+            Err(e) => Err(format!("Failed to launch Terminal.app: {}", e)),
+        };
+    }
+
+    #[cfg(target_os = "linux")]
+    {
+        let quoted = std::iter::once(docker_bin.to_string_lossy().to_string())
+            .chain(docker_args.iter().map(|a| format!("'{}'", a.replace('\'', "'\"'\"'"))))
+            .collect::<Vec<_>>()
+            .join(" ");
+
+        let script = format!(
+            r#"
+            if command -v gnome-terminal >/dev/null 2>&1; then
+                gnome-terminal -- sh -c "{0}; exec sh"
+            elif command -v konsole >/dev/null 2>&1; then
+                konsole -e sh -c "{0}"
+            elif command -v x-terminal-emulator >/dev/null 2>&1; then
+                x-terminal-emulator -e "sh -c '{0}'"
+            elif command -v xterm >/dev/null 2>&1; then
+                xterm -e "sh -c '{0}'"
+            else
+                exit 1
+            fi
+            "#,
+            quoted.replace('"', "\\\"")
+        );
+
+        return match tokio::process::Command::new("sh")
+            .arg("-c")
+            .arg(script)
+            .spawn()
+        {
+            Ok(_) => Ok("Terminal opened".to_string()),
+            Err(e) => Err(format!("Failed to open Linux terminal emulator: {}", e)),
+        };
+    }
+}
+
+fn connect_docker_client() -> (Docker, String) {
+    if let Ok(docker_host) = std::env::var("DOCKER_HOST") {
+        let trimmed = docker_host.trim().to_string();
+        if !trimmed.is_empty() {
+            if let Ok(client) = Docker::connect_with_local_defaults() {
+                return (client, trimmed);
+            }
+        }
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        let client = Docker::connect_with_local_defaults().unwrap_or_else(|e| {
+            eprintln!("Warning: Failed to connect to Windows Docker pipe: {}", e);
+            Docker::connect_with_named_pipe_defaults().unwrap_or_else(|_| {
+                Docker::connect_with_http_defaults().expect("Failed to initialize Docker client")
+            })
+        });
+        return (client, "npipe:////./pipe/docker_engine".to_string());
+    }
+
+    #[cfg(unix)]
+    {
+        let mut sock_candidates: Vec<std::path::PathBuf> = Vec::new();
+        #[cfg(target_os = "macos")]
+        if let Some(home) = dirs::home_dir() {
+            sock_candidates.push(home.join(".docker/run/docker.sock"));
+            sock_candidates.push(home.join(".orbstack/run/docker.sock"));
+            sock_candidates.push(home.join(".colima/default/docker.sock"));
+            sock_candidates.push(home.join(".rd/docker.sock"));
+        }
+        sock_candidates.push(std::path::PathBuf::from("/var/run/docker.sock"));
+        #[cfg(target_os = "linux")]
+        if let Some(runtime_dir) = std::env::var_os("XDG_RUNTIME_DIR") {
+            sock_candidates.push(std::path::PathBuf::from(runtime_dir).join("docker.sock"));
+        }
+
+        for sock in &sock_candidates {
+            if sock.exists() {
+                if let Some(sock_str) = sock.to_str() {
+                    if let Ok(client) =
+                        Docker::connect_with_unix(sock_str, 120, bollard::API_DEFAULT_VERSION)
+                    {
+                        return (client, format!("unix://{}", sock_str));
+                    }
+                }
+            }
+        }
+
+        let fallback = Docker::connect_with_local_defaults().unwrap_or_else(|e| {
+            eprintln!("Warning: Failed to connect to Docker with local defaults: {}. Trying socket...", e);
+            Docker::connect_with_socket_defaults().unwrap_or_else(|_| {
+                Docker::connect_with_http_defaults().expect("Failed to initialize Docker client")
+            })
+        });
+        return (fallback, "unix:///var/run/docker.sock".to_string());
+    }
 }
 
 use serde::{Deserialize, Serialize};
@@ -472,8 +803,18 @@ async fn kill_container(state: State<'_, AppState>, id: String) -> Result<String
 }
 
 #[tauri::command]
+async fn get_platform_environment(state: State<'_, AppState>) -> Result<PlatformEnvironment, String> {
+    Ok(PlatformEnvironment {
+        os: std::env::consts::OS.to_string(),
+        arch: std::env::consts::ARCH.to_string(),
+        docker_endpoint: state.docker_endpoint.clone(),
+        daemon_json_path: resolve_daemon_json_path().to_string_lossy().to_string(),
+    })
+}
+
+#[tauri::command]
 async fn commit_container(id: String) -> Result<String, String> {
-    let output = tokio::process::Command::new("docker")
+    let output = docker_tokio_cmd()
         .args(["commit", &id])
         .output()
         .await
@@ -488,7 +829,7 @@ async fn commit_container(id: String) -> Result<String, String> {
 
 #[tauri::command]
 async fn quick_run_image(id: String) -> Result<String, String> {
-    let output = tokio::process::Command::new("docker")
+    let output = docker_tokio_cmd()
         .args(["run", "-d", &id])
         .output()
         .await
@@ -510,7 +851,7 @@ async fn backup_volume(name: String, path: String) -> Result<String, String> {
         .ok_or("Invalid filename")?
         .to_string_lossy();
 
-    let output = tokio::process::Command::new("docker")
+    let output = docker_tokio_cmd()
         .args([
             "run",
             "--rm",
@@ -550,7 +891,7 @@ struct PruneParams {
 
 #[tauri::command]
 async fn execute_custom_prune(state: State<'_, AppState>, params: PruneParams) -> Result<String, String> {
-    let mut cmd = tokio::process::Command::new("docker");
+    let mut cmd = docker_tokio_cmd();
 
     let subcmd = match params.target.as_str() {
         "system" => vec!["system", "prune"],
@@ -664,7 +1005,7 @@ async fn execute_custom_prune(state: State<'_, AppState>, params: PruneParams) -
 }
 
 async fn raw_system_prune() -> Result<String, String> {
-    let output = tokio::process::Command::new("docker")
+    let output = docker_tokio_cmd()
         .args(["system", "prune", "-af", "--volumes"])
         .output()
         .await;
@@ -738,37 +1079,72 @@ async fn system_prune(state: State<'_, AppState>) -> Result<String, String> {
 
 #[tauri::command]
 async fn get_daemon_json() -> Result<String, String> {
-    let path = "/etc/docker/daemon.json"; // Basic linux path
-    match std::fs::read_to_string(path) {
+    let path = resolve_daemon_json_path();
+    match std::fs::read_to_string(&path) {
         Ok(content) => Ok(content),
-        Err(e) => Err(format!("Could not read {}: {}", path, e)),
+        Err(e) => Err(format!("Could not read {}: {}", path.display(), e)),
     }
 }
 
 #[tauri::command]
 async fn edit_daemon_json_external() -> Result<String, String> {
-    let script = r#"
-        if command -v gnome-terminal >/dev/null 2>&1; then
-            gnome-terminal -- sudo nano /etc/docker/daemon.json
-        elif command -v konsole >/dev/null 2>&1; then
-            konsole -e sudo nano /etc/docker/daemon.json
-        elif command -v x-terminal-emulator >/dev/null 2>&1; then
-            x-terminal-emulator -e "sudo nano /etc/docker/daemon.json"
-        elif command -v xterm >/dev/null 2>&1; then
-            xterm -e "sudo nano /etc/docker/daemon.json"
-        else
-            exit 1
-        fi
-    "#;
-    
-    let output = std::process::Command::new("sh")
-        .arg("-c")
-        .arg(script)
-        .spawn();
+    let path = resolve_daemon_json_path();
 
-    match output {
-        Ok(_) => Ok("Terminal opened".to_string()),
-        Err(e) => Err(e.to_string()),
+    #[cfg(target_os = "windows")]
+    {
+        if !path.exists() {
+            if let Some(parent) = path.parent() {
+                let _ = std::fs::create_dir_all(parent);
+            }
+            let _ = std::fs::write(&path, "{}\n");
+        }
+        return match std::process::Command::new("notepad.exe").arg(&path).spawn() {
+            Ok(_) => Ok(format!("Opened {} in Notepad", path.display())),
+            Err(e) => Err(e.to_string()),
+        };
+    }
+
+    #[cfg(target_os = "macos")]
+    {
+        if !path.exists() {
+            if let Some(parent) = path.parent() {
+                let _ = std::fs::create_dir_all(parent);
+            }
+            let _ = std::fs::write(&path, "{}\n");
+        }
+        return match std::process::Command::new("open").args(["-t"]).arg(&path).spawn() {
+            Ok(_) => Ok(format!("Opened {} in default editor", path.display())),
+            Err(e) => Err(e.to_string()),
+        };
+    }
+
+    #[cfg(target_os = "linux")]
+    {
+        let script = format!(
+            r#"
+            if command -v gnome-terminal >/dev/null 2>&1; then
+                gnome-terminal -- sudo nano "{0}"
+            elif command -v konsole >/dev/null 2>&1; then
+                konsole -e sudo nano "{0}"
+            elif command -v x-terminal-emulator >/dev/null 2>&1; then
+                x-terminal-emulator -e "sudo nano \"{0}\""
+            elif command -v xterm >/dev/null 2>&1; then
+                xterm -e "sudo nano \"{0}\""
+            else
+                exit 1
+            fi
+            "#,
+            path.display()
+        );
+
+        match std::process::Command::new("sh")
+            .arg("-c")
+            .arg(script)
+            .spawn()
+        {
+            Ok(_) => Ok("Terminal opened".to_string()),
+            Err(e) => Err(e.to_string()),
+        }
     }
 }
 #[tauri::command]
@@ -915,7 +1291,7 @@ async fn search_docker_images(
         urlencoding_simple(&query)
     );
 
-    let output = tokio::process::Command::new("curl")
+    let output = tool_tokio_cmd("curl")
         .args(["-sSL", "--max-time", "5", &url])
         .output()
         .await
@@ -988,7 +1364,7 @@ async fn get_image_tags(
         url.push_str(&format!("&name={}", urlencoding_simple(&tag_filter)));
     }
 
-    let output = tokio::process::Command::new("curl")
+    let output = tool_tokio_cmd("curl")
         .args(["-sSL", "--max-time", "5", &url])
         .output()
         .await
@@ -1144,34 +1520,31 @@ async fn create_network(state: State<'_, AppState>, name: String, driver: Option
 
 #[tauri::command]
 async fn open_container_terminal(id: String) -> Result<String, String> {
-    let script = format!(
-        r#"
-        if command -v gnome-terminal >/dev/null 2>&1; then
-            gnome-terminal -- docker exec -it "{0}" sh -c "bash || sh"
-        elif command -v konsole >/dev/null 2>&1; then
-            konsole -e docker exec -it "{0}" sh -c "bash || sh"
-        elif command -v x-terminal-emulator >/dev/null 2>&1; then
-            x-terminal-emulator -e "docker exec -it \"{0}\" sh -c \"bash || sh\""
-        elif command -v xterm >/dev/null 2>&1; then
-            xterm -e "docker exec -it \"{0}\" sh -c \"bash || sh\""
-        elif command -v open >/dev/null 2>&1; then
-            osascript -e 'tell application "Terminal" to do script "docker exec -it {0} sh -c \"bash || sh\""'
-        else
-            exit 1
-        fi
-        "#,
-        id
-    );
+    let safe_id = validate_container_ref(&id)?;
+    let args = vec![
+        "exec".to_string(),
+        "-it".to_string(),
+        safe_id,
+        "sh".to_string(),
+        "-c".to_string(),
+        "bash || sh".to_string(),
+    ];
+    spawn_external_docker_terminal(&args)
+}
 
-    let output = tokio::process::Command::new("sh")
-        .arg("-c")
-        .arg(script)
-        .spawn();
-
-    match output {
-        Ok(_) => Ok("Terminal opened".to_string()),
-        Err(e) => Err(e.to_string()),
+#[tauri::command]
+async fn open_docker_login_terminal(registry: Option<String>) -> Result<String, String> {
+    let mut args = vec!["login".to_string()];
+    if let Some(reg) = registry.as_ref().map(|s| s.trim()).filter(|s| !s.is_empty()) {
+        if !reg
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | ':' | '-' | '/' | '_'))
+        {
+            return Err("Invalid registry host".to_string());
+        }
+        args.push(reg.to_string());
     }
+    spawn_external_docker_terminal(&args)
 }
 
 #[tauri::command]
@@ -1284,7 +1657,7 @@ async fn run_buildx_cmd(
     builder_context: &Option<String>,
     args: &[String],
 ) -> Result<String, String> {
-    let mut cmd = tokio::process::Command::new("docker");
+    let mut cmd = docker_tokio_cmd();
     if let Some(ctx) = builder_context.as_ref().map(|s| s.trim()).filter(|s| !s.is_empty()) {
         cmd.args(["--context", ctx]);
     }
@@ -1471,13 +1844,8 @@ async fn remove_build_records(
 }
 
 fn main() {
-    // Connect to the local Docker socket with fallback
-    let docker = Docker::connect_with_local_defaults().unwrap_or_else(|e| {
-        eprintln!("Warning: Failed to connect to Docker with local defaults: {}. Trying socket...", e);
-        Docker::connect_with_socket_defaults().unwrap_or_else(|_| {
-            Docker::connect_with_http_defaults().expect("Failed to initialize Docker client")
-        })
-    });
+    // Connect to the local Docker socket / Windows named pipe / macOS runtime socket
+    let (docker, docker_endpoint) = connect_docker_client();
 
     // Initialize sysinfo minimally for CPU and memory only (drastically reduces RAM consumption by avoiding process/disk scans)
     let mut sys = System::new_with_specifics(
@@ -1494,6 +1862,7 @@ fn main() {
         .plugin(tauri_plugin_shell::init())
         .manage(AppState {
             docker,
+            docker_endpoint,
             sys_info: std::sync::Mutex::new(sys),
             event_stream_started: std::sync::Arc::new(std::sync::Mutex::new(false)),
             log_streams: std::sync::Arc::new(std::sync::Mutex::new(
@@ -1537,6 +1906,8 @@ fn main() {
             pull_image,
             create_and_start_container,
             open_container_terminal,
+            open_docker_login_terminal,
+            get_platform_environment,
             stream_container_logs,
             stop_container_log_stream,
             export_text_file,
